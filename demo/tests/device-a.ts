@@ -3,13 +3,13 @@ import "../main";
 import { process } from "clay";
 import { expect, type Page } from "clay/test";
 import { save } from "../src/cloud/save";
-import { playRound } from "./play";
+import { ONLINE, playRound } from "./play";
 
 export default async function test(page: Page): Promise<void> {
-    await expect(page.getByText("Saved online")).toBeVisible();
+    await expect(page.getByText("Saved online")).toBeVisible(ONLINE);
     await page.screenshot({ path: "title.png" });
     await playRound(page, 35);
-    await expect(page.getByText("Saved online")).toBeVisible();
+    await expect(page.getByText("Saved online")).toBeVisible(ONLINE);
     await page.screenshot({ path: "over.png" });
     if (process.argv.slice(2).includes("again")) {
         console.log("COINS " + save.get().coins);
@@ -18,12 +18,12 @@ export default async function test(page: Page): Promise<void> {
     await page.locator("#name").click();
     await page.keyboard.type("Ada");
     await page.getByText("Post best").click();
-    await expect(page.locator(".you")).toBeVisible();
+    await expect(page.locator(".you")).toBeVisible(ONLINE);
     await page.screenshot({ path: "scores.png" });
     await page.getByText("Back").click();
     await page.getByText("Link a device").click();
     await page.getByText("Show a code").click();
-    await expect(page.locator("#code")).toBeVisible();
+    await expect(page.locator("#code")).toBeVisible(ONLINE);
     await page.screenshot({ path: "code.png" });
     const code = document.querySelector("#code");
     console.log("CODE " + (code === undefined ? "" : code.textContent));

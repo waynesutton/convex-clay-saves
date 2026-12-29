@@ -4,6 +4,10 @@ import { save } from "../src/cloud/save";
 import { player } from "../src/game/arena";
 import { useGame } from "../src/game/state";
 
+/** For checks that wait on the backend. Clay counts waits in frames, and headless frames run much
+ * faster than real time, so the default 5 seconds ends before a cloud reply arrives. */
+export const ONLINE = { timeout: 600000 };
+
 /** Plays a full round with the keyboard and returns the orbs collected.
  * Test randomness is seeded, so use different strides to get different saves. */
 export async function playRound(page: Page, stride: number): Promise<number> {

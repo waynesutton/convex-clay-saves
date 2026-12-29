@@ -142,4 +142,4 @@ Change them in `src/component/constants.ts`.
 | `npm run codegen` | Regenerate types after changing the component |
 | `npm run helper:sync` | Copy the helper into the demo |
 | `npm run demo:host -- <url>` | Point the demo at a deployment |
-| `npm run test:clay` | Helper tests and a two-device playthrough. Needs `npm run dev` on a local backend. |
+| `npm run test:clay` | Helper tests and a two-device playthrough. Needs `npm run dev` on a local backend, or add `-- <url>` to test a cloud dev deployment. |

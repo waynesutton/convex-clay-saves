@@ -27,7 +27,7 @@ On 28 December 2026 with Clay 0.5.14 and Convex 1.52, on a Mac against a local C
 
 ## Left to do
 
-- [ ] **Run the demo against a cloud Convex deployment.** Only a local backend has been tested.
+- [x] **Run the demo against a cloud Convex deployment.** Passed on 29 December 2026 with Clay 0.6.1, using `npm run test:clay -- <url>`.
 - [ ] Play a full round in a desktop build, then try Windows, Linux and mobile
 - [ ] Ask the Clay team whether games sent with `clay publish` keep `network.httpHosts` access
 - [ ] Check that the rate limits in `src/component/constants.ts` suit a real launch

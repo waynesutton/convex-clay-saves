@@ -4,17 +4,17 @@ import { process } from "clay";
 import { expect, type Page } from "clay/test";
 import { configure } from "../src/cloud/claySaves";
 import { save } from "../src/cloud/save";
-import { playRound } from "./play";
+import { ONLINE, playRound } from "./play";
 
 export default async function test(page: Page): Promise<void> {
     const args = process.argv.slice(2);
-    await expect(page.getByText("Saved online")).toBeVisible();
+    await expect(page.getByText("Saved online")).toBeVisible(ONLINE);
     expect(save.get().coins).toBe(0);
     await page.getByText("Link a device").click();
     await page.locator("#link-code").click();
     await page.keyboard.type(args[0]);
     await page.locator("#link").click();
-    await expect(page.getByText("Play")).toBeVisible();
+    await expect(page.getByText("Play")).toBeVisible(ONLINE);
     expect(save.get().coins).toBe(Number(args[1]));
     await page.screenshot({ path: "linked.png" });
 
