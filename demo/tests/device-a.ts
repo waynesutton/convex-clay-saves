@@ -1,0 +1,31 @@
+// First device: play, post a score, make a link code. "again" plays one more round.
+import "../main";
+import { process } from "clay";
+import { expect, type Page } from "clay/test";
+import { save } from "../src/cloud/save";
+import { playRound } from "./play";
+
+export default async function test(page: Page): Promise<void> {
+    await expect(page.getByText("Saved online")).toBeVisible();
+    await page.screenshot({ path: "title.png" });
+    await playRound(page, 35);
+    await expect(page.getByText("Saved online")).toBeVisible();
+    await page.screenshot({ path: "over.png" });
+    if (process.argv.slice(2).includes("again")) {
+        console.log("COINS " + save.get().coins);
+        return;
+    }
+    await page.locator("#name").click();
+    await page.keyboard.type("Ada");
+    await page.getByText("Post best").click();
+    await expect(page.locator(".you")).toBeVisible();
+    await page.screenshot({ path: "scores.png" });
+    await page.getByText("Back").click();
+    await page.getByText("Link a device").click();
+    await page.getByText("Show a code").click();
+    await expect(page.locator("#code")).toBeVisible();
+    await page.screenshot({ path: "code.png" });
+    const code = document.querySelector("#code");
+    console.log("CODE " + (code === undefined ? "" : code.textContent));
+    console.log("COINS " + save.get().coins);
+}

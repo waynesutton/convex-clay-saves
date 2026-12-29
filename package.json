@@ -1,0 +1,70 @@
+{
+  "name": "convex-clay-saves",
+  "description": "Online saves, device linking and leaderboards for Clay Engine games, as a Convex component.",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "keywords": [
+    "convex",
+    "component",
+    "clay-engine",
+    "cloud-saves",
+    "leaderboard"
+  ],
+  "type": "module",
+  "scripts": {
+    "predev": "npm run build",
+    "dev": "convex dev --typecheck-components",
+    "build": "tsc --project ./tsconfig.build.json",
+    "prepare": "npm run build",
+    "codegen": "convex codegen --component-dir ./src/component && npm run build",
+    "typecheck": "tsc --noEmit && tsc -p example/convex",
+    "test": "vitest run",
+    "helper:sync": "node scripts/helper.mjs copy",
+    "helper:check": "node scripts/helper.mjs check",
+    "demo:host": "node scripts/demo-host.mjs",
+    "test:clay": "node scripts/clay-test.mjs",
+    "check": "npm run helper:check && npm run typecheck && npm test"
+  },
+  "files": [
+    "dist",
+    "src",
+    "clay"
+  ],
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "types": "./dist/client/index.d.ts",
+      "default": "./dist/client/index.js"
+    },
+    "./test": "./src/test.ts",
+    "./_generated/component.js": {
+      "types": "./dist/component/_generated/component.d.ts"
+    },
+    "./convex.config.js": {
+      "types": "./dist/component/convex.config.d.ts",
+      "default": "./dist/component/convex.config.js"
+    },
+    "./convex.config": {
+      "types": "./dist/component/convex.config.d.ts",
+      "default": "./dist/component/convex.config.js"
+    }
+  },
+  "types": "./dist/client/index.d.ts",
+  "module": "./dist/client/index.js",
+  "dependencies": {
+    "@convex-dev/rate-limiter": "^0.5.0"
+  },
+  "peerDependencies": {
+    "convex": "^1.52.0"
+  },
+  "devDependencies": {
+    "@edge-runtime/vm": "^5.0.0",
+    "@types/node": "^26.6.11",
+    "convex": "^1.52.0",
+    "convex-test": "0.0.76",
+    "typescript": "^6.0.2",
+    "vite": "8.4.0",
+    "vitest": "4.1.12"
+  }
+}

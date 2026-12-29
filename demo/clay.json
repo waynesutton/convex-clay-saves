@@ -1,0 +1,14 @@
+{
+  "title": "Orb Run",
+  "entry": "main.tsx",
+  "network": {
+    "httpHosts": [
+      {
+        "host": "127.0.0.1",
+        "ports": [
+          3211
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+node_modules
+dist
+*.tsbuildinfo
+*.tgz
+.DS_Store
+.env.local
+.convex
+demo/.clay
+demo/.agents
+demo/dist
