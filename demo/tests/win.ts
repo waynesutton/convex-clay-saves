@@ -1,4 +1,4 @@
-// Clears both levels and checks the ending.
+// Clears every round and checks the ending.
 import "../main";
 import { expect, type Page } from "clay/test";
 import { save } from "../src/cloud/save";
@@ -7,7 +7,7 @@ import { LEVELS, useGame } from "../src/game/state";
 
 export default async function test(page: Page): Promise<void> {
     startRound();
-    for (let level = 1; level <= LEVELS; level++) {
+    for (let level = 1; level <= LEVELS.length; level++) {
         await expect.poll(() => fighting() && useGame.getState().level === level).toBe(true);
         await page.step(30);
         await page.screenshot({ path: "level-" + level + ".png" });
@@ -18,8 +18,8 @@ export default async function test(page: Page): Promise<void> {
     await expect.poll(() => useGame.getState().screen === "over", { timeout: 60000 }).toBe(true);
     const round = useGame.getState();
     expect(round.won).toBe(true);
-    expect(round.level).toBe(LEVELS);
-    expect(round.stopped).toBe(LEVELS * 36);
+    expect(round.level).toBe(LEVELS.length);
+    expect(round.stopped).toBe(LEVELS.length * 36);
     expect(save.get().best).toBe(round.score);
     await expect(page.getByText("You saved Earth")).toBeVisible();
     await page.screenshot({ path: "won.png" });

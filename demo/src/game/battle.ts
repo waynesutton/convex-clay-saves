@@ -10,7 +10,7 @@ import {
     GREEN, YELLOW, bolt, brute, cannon, logo, rapidCapsule, saucer, scout, shieldCapsule, shieldRing,
     spreadCapsule, spriteOf, zap, type Art,
 } from "./sprites";
-import { LEVELS, LIVES, go, useGame, type Power } from "./state";
+import { LEVELS, LIVES, go, useGame, type Level, type Power } from "./state";
 
 const TICK = 1 / 60;
 const EDGE = 122;
@@ -105,24 +105,19 @@ function clearShots(): void {
     for (const shot of zaps) { shot.live = false; shot.view.visible = false; }
 }
 
-function announce(text: string): void {
+function announce(level: number): void {
     bannerLeft = 1.4;
-    useGame.setState({ banner: text });
-}
-
-/** How hard the invaders push. Level 2 is a real step up. */
-function pace(level: number): number {
-    return level === 1 ? 1 : 2.4;
+    useGame.setState({ banner: "Round " + level + ": " + LEVELS[level - 1].name });
 }
 
 function lineUp(level: number): void {
     marchX = 0;
-    marchY = level === 1 ? 70 : 60; // Level 2 starts closer
+    marchY = LEVELS[level - 1].top;
     direction = 1;
     stepIn = 0.6;
     stepCount = 0;
     zapIn = 1.4;
-    diveIn = level === 1 ? 9 : 4;
+    diveIn = LEVELS[level - 1].firstDive;
     visitorIn = 7 + Math.random() * 6;
     visitor.visible = false;
     for (const invader of invaders) {
@@ -164,7 +159,7 @@ export function startRound(): void {
     control.speed = 1;
     control.safe = false;
     useGame.setState({ screen: "play", score: 0, stopped: 0, lives: LIVES, level: 1, won: false, multiplier: 1 });
-    announce("Level 1");
+    announce(1);
 }
 
 function finishRound(): void {
@@ -294,11 +289,11 @@ function movePlayer(aim: number, shooting: boolean): void {
     play.shot();
 }
 
-function march(alive: Invader[], push: number): void {
+function march(alive: Invader[], level: Level): void {
     stepIn -= TICK;
     if (stepIn > 0) return;
     // Fewer invaders and later levels both march faster.
-    stepIn = Math.max(0.05, (0.07 + 0.42 * alive.length / invaders.length) * Math.pow(0.9, push - 1));
+    stepIn = Math.max(0.05, (0.07 + 0.42 * alive.length / invaders.length) * level.step);
     stepCount++;
     play.step(stepCount);
     let turn = false;
@@ -314,12 +309,12 @@ function march(alive: Invader[], push: number): void {
     for (const invader of alive) invader.view.material = invader.art.frames[stepCount % 2];
 }
 
-function moveInvaders(alive: Invader[], push: number): void {
-    march(alive, push);
+function moveInvaders(alive: Invader[], level: Level): void {
+    march(alive, level);
 
     diveIn -= TICK;
     if (diveIn <= 0) {
-        diveIn = Math.max(1.6, 5.5 - push * 0.7) * (0.7 + Math.random() * 0.6);
+        diveIn = level.diveEvery * (0.7 + Math.random() * 0.6);
         const diver = alive[Math.floor(Math.random() * alive.length)];
         if (!diver.diving && respawnIn <= 0) {
             diver.diving = true;
@@ -347,7 +342,7 @@ function moveInvaders(alive: Invader[], push: number): void {
             continue;
         }
         invader.sway += TICK;
-        at.y -= (46 + push * 5) * TICK;
+        at.y -= level.diveSpeed * TICK;
         at.x += (Math.sin(invader.sway * 5) * 50 + Math.max(-28, Math.min(28, player.position.x - at.x))) * TICK;
         if (close(invader.view, player, 12, 7) && respawnIn <= 0 && safeFor === 0) {
             destroy(invader);
@@ -359,7 +354,7 @@ function moveInvaders(alive: Invader[], push: number): void {
 
     zapIn -= TICK;
     if (zapIn > 0 || respawnIn > 0) return;
-    zapIn = Math.max(0.28, 1.65 - push * 0.2) * (0.6 + Math.random() * 0.8);
+    zapIn = level.shotEvery * (0.6 + Math.random() * 0.8);
     // Half the shots come from whoever is closest to being above the cannon.
     let shooter = alive[Math.floor(Math.random() * alive.length)];
     if (Math.random() < 0.5) {
@@ -368,7 +363,7 @@ function moveInvaders(alive: Invader[], push: number): void {
             if (nearer) shooter = invader;
         }
     }
-    fire(zaps, shooter.view.position.x, shooter.view.position.y - 7, 0, -(52 + push * 7), false);
+    fire(zaps, shooter.view.position.x, shooter.view.position.y - 7, 0, -level.shotSpeed, false);
 }
 
 function moveVisitor(): void {
@@ -508,12 +503,12 @@ function tick(aim: number, shooting: boolean): void {
         if (nextLevelIn > 0) return;
         useGame.setState({ level: level + 1 });
         lineUp(level + 1);
-        announce("Level " + (level + 1));
+        announce(level + 1);
         return;
     }
     const left = alive.filter((invader) => invader.alive);
     if (left.length === 0) {
-        if (level < LEVELS) {
+        if (level < LEVELS.length) {
             nextLevelIn = 1.2;
         } else if (respawnIn <= 0) {
             winIn = WIN_SECONDS;
@@ -524,7 +519,7 @@ function tick(aim: number, shooting: boolean): void {
         for (const shot of zaps) spend(shot);
         return;
     }
-    moveInvaders(left, pace(level));
+    moveInvaders(left, LEVELS[level - 1]);
 }
 
 function held(a: KeyboardCode, b: KeyboardCode): number {

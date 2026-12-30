@@ -89,7 +89,7 @@ function Hud() {
                 {power !== "" && <span className={"power " + power}>{power}</span>}
             </div>
             <div className="hud right">
-                <span className="level">Level {level}/{LEVELS}</span>
+                <span className="level">Round {level}/{LEVELS.length} {LEVELS[level - 1].name}</span>
                 {ships.map((ship) => <Ship key={ship} />)}
             </div>
             {banner !== "" && <div key={banner} className="banner">{banner}</div>}
@@ -107,7 +107,7 @@ function RoundOver() {
     const record = score > 0 && score >= data.best;
     return (
         <div className="screen">
-            <span className={won ? "won" : "muted"}>{won ? "You saved Earth" : "Level " + level + "/" + LEVELS}</span>
+            <span className={won ? "won" : "muted"}>{won ? "You saved Earth" : "Round " + level + "/" + LEVELS.length + " " + LEVELS[level - 1].name}</span>
             {record && <span className="record">New best</span>}
             <h1>{grouped(score)}</h1>
             <Totals />

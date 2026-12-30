@@ -1,6 +1,6 @@
 # Start here
 
-This is a working v1 of Clay cloud saves on Convex: the component, the Clay helper and the Earth Guard demo, a small Space Invaders style game with two levels.
+This is a working v1 of Clay cloud saves on Convex: the component, the Clay helper and the Earth Guard demo, a small Space Invaders style game with three rounds: easy, medium and hard.
 
 ## Prompt for Threadbear
 

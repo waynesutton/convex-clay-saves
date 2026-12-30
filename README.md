@@ -8,7 +8,7 @@ It has two parts: a [Convex component](https://docs.convex.dev/components/overvi
 
 ## Run the demo
 
-The demo is Earth Guard, a small arcade shooter in the style of Space Invaders with two levels. Your best score and invader count save online.
+The demo is Earth Guard, a small arcade shooter in the style of Space Invaders with three rounds: easy, medium and hard. Your best score and invader count save online.
 
 You need Node.js and Clay 0.5.14 or later. Run every command below from the `convex-clay-saves` folder, the one with `package.json` in it. Don't `cd` into `demo`.
 
