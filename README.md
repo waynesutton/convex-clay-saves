@@ -8,7 +8,7 @@ It has two parts: a [Convex component](https://docs.convex.dev/components/overvi
 
 [Watch the 20 second video with sound](https://waynesutton.github.io/convex-clay-saves/demo.mp4).
 
-**[Read the docs](https://waynesutton.github.io/convex-clay-saves/)** for a full guide, including when not to use it.
+**[Read the docs](https://waynesutton.github.io/convex-clay-saves/)** for a full guide, including when not to use it. See [what changed](CHANGELOG.md) in each version.
 
 ## Run the demo
 
@@ -89,6 +89,8 @@ export default app;
 ```
 
 Use the `.convex.site` address, not `.convex.cloud`.
+
+Clay adds a `gameId` to this file on your first build. Keep it. Clay uses it to find saves, so with a new one every player starts over, as if on a new device.
 
 **3. Save and sync.**
 
@@ -187,8 +189,10 @@ The cap doesn't cover calls or bandwidth. For those, set [usage limits](https://
 | Link code attempts | 20 every 10 minutes from one connection |
 | Save data moved | 50 MiB an hour from one connection. Saves up to 4 KiB don't count. |
 | New space taken | 25 MiB a day from one connection. Saving over the same space is free. |
+| Requests at once, set by Clay | 8 for the whole game. Extra syncs return `rate-limited`, so sync several saves one after another. |
+| Stored on the device, set by Clay | 16 MiB for everything the game keeps there |
 
-The rest are fixed in `src/component/constants.ts`. Players behind the same router share a connection, so raise those limits for a school or an event.
+The limits from Convex are fixed in `src/component/constants.ts`. Players behind the same router share a connection, so raise those limits for a school or an event.
 
 ## Security
 

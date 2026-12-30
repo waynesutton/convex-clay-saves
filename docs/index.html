@@ -88,7 +88,7 @@ table.wide thead{display:table-header-group}table.wide tr{display:table-row}tabl
 <video controls playsinline preload="metadata" poster="poster.jpg" aria-label="A 20 second film with music. The demo game plays in a dark hall of code, then its save travels through Convex to a second computer. That computer plays on offline, and its newer save travels back once it reconnects."><source src="demo.mp4" type="video/mp4"></video></div>
 </div></header>
 <div class="wrap layout">
-<nav aria-label="Contents"><a href="#why">Why use it</a><a href="#why-not">Why not use it</a><a href="#how">How it works</a><a href="#demo">Try the demo</a><a href="#convex">Add it to Convex</a><a href="#game">Add it to your game</a><a href="#results">What sync returns</a><a href="#devices">Link and unlink devices</a><a href="#scores">Leaderboards</a><a href="#server">Use it from your Convex functions</a><a href="#storage">Convex plans and storage</a><a href="#limits">Limits</a><a href="#security">Security and privacy</a><a href="#help">Troubleshooting</a></nav>
+<nav aria-label="Contents"><a href="#why">Why use it</a><a href="#why-not">Why not use it</a><a href="#how">How it works</a><a href="#demo">Try the demo</a><a href="#convex">Add it to Convex</a><a href="#game">Add it to your game</a><a href="#results">What sync returns</a><a href="#devices">Link and unlink devices</a><a href="#scores">Leaderboards</a><a href="#server">Use it from your Convex functions</a><a href="#storage">Convex plans and storage</a><a href="#limits">Limits</a><a href="#security">Security and privacy</a><a href="#help">Troubleshooting</a><a href="#changelog">Changelog</a></nav>
 <main>
 <section id="why"><h2>Why use it</h2>
 <p>Clay keeps saves on the device they were made on. Lose the laptop, or sit down at a different one, and the progress isn’t there. Fixing that yourself means building player identity, sync, conflicts and limits before you get back to the game.</p>
@@ -177,7 +177,8 @@ export default app;</code></pre><button type="button" class="copy">Copy</button>
       { &quot;host&quot;: &quot;happy-animal-123.convex.site&quot;, &quot;ports&quot;: [443] }
     ]
   }
-}</code></pre><button type="button" class="copy">Copy</button></div></li>
+}</code></pre><button type="button" class="copy">Copy</button></div>
+<p>Clay adds a <code>gameId</code> to this file on your first build. Keep it. Clay uses it to find saves, so with a new one every player starts over, as if on a new device.</p></li>
 <li>Describe your save, then set it and sync it.
 <div class="code"><pre tabindex="0"><code>import { Slot, configure, sync } from &quot;./claySaves&quot;;
 
@@ -279,7 +280,7 @@ export const leaderboard = query({
 npx convex run storage:largest</code></pre><button type="button" class="copy">Copy</button></div>
 <p>Each sync uses 2 function calls, so 1 million calls is about 500,000 syncs. The cap doesn’t cover calls or bandwidth. Set <a href="https://docs.convex.dev/production/usage-limits">usage limits</a> for those.</p></section>
 
-<section id="limits"><h2>Limits</h2><table><thead><tr><th scope="col">Limit</th><th scope="col">Value</th></tr></thead><tbody><tr><td>One save</td><td>3 MiB</td></tr><tr><td>Save keys per player</td><td>32, including deleted ones</td></tr><tr><td>Space per player</td><td>8 MiB, or <code>MAX_PLAYER_MB</code></td></tr><tr><td>Space for all players</td><td>250 MiB, or <code>MAX_TOTAL_MB</code></td></tr><tr><td>Linked devices</td><td>10</td></tr><tr><td>Writes per player</td><td>30 saves and 10 scores a minute</td></tr><tr><td>New players</td><td>60 an hour from one connection, 300 a minute in total</td></tr><tr><td>Link code attempts</td><td>5 per player and 20 per connection, every 10 minutes</td></tr><tr><td>Save data moved</td><td>50 MiB an hour from one connection. Saves up to 4 KiB don’t count.</td></tr><tr><td>New space taken</td><td>25 MiB a day from one connection. Saving over the same space is free.</td></tr></tbody></table><p>Players behind one router share a connection. For a school or an event, raise those limits in <code>src/component/constants.ts</code>.</p>
+<section id="limits"><h2>Limits</h2><table><thead><tr><th scope="col">Limit</th><th scope="col">Value</th></tr></thead><tbody><tr><td>One save</td><td>3 MiB</td></tr><tr><td>Save keys per player</td><td>32, including deleted ones</td></tr><tr><td>Space per player</td><td>8 MiB, or <code>MAX_PLAYER_MB</code></td></tr><tr><td>Space for all players</td><td>250 MiB, or <code>MAX_TOTAL_MB</code></td></tr><tr><td>Linked devices</td><td>10</td></tr><tr><td>Writes per player</td><td>30 saves and 10 scores a minute</td></tr><tr><td>New players</td><td>60 an hour from one connection, 300 a minute in total</td></tr><tr><td>Link code attempts</td><td>5 per player and 20 per connection, every 10 minutes</td></tr><tr><td>Save data moved</td><td>50 MiB an hour from one connection. Saves up to 4 KiB don’t count.</td></tr><tr><td>New space taken</td><td>25 MiB a day from one connection. Saving over the same space is free.</td></tr><tr><td>Requests at once, set by Clay</td><td>8 for the whole game. Extra syncs return <code>rate-limited</code>, so sync several saves one after another.</td></tr><tr><td>Stored on the device, set by Clay</td><td>16 MiB for everything the game keeps there</td></tr></tbody></table><p>Players behind one router share a connection. For a school or an event, raise those limits in <code>src/component/constants.ts</code>.</p>
 <h3>Check how it copes with a crowd</h3>
 <p>After a busy day, <a href="https://docs.convex.dev/cli/reference/insights">Convex insights</a> lists calls that got in each other’s way or hit a limit in the last 72 hours. Run it from your app’s folder. Add <code>--prod</code> for your live game.</p>
 <div class="code"><pre tabindex="0"><code>npx convex insights --details</code></pre><button type="button" class="copy">Copy</button></div>
@@ -299,6 +300,40 @@ npx convex run storage:largest</code></pre><button type="button" class="copy">Co
 </section>
 
 <section id="help"><h2>Troubleshooting</h2><table><thead><tr><th scope="col">What you see</th><th scope="col">What to do</th></tr></thead><tbody><tr><td>A message naming <code>network.httpHosts</code></td><td>The address in <code>configure()</code> isn’t in <code>clay.json</code>. The host and port must both match.</td></tr><tr><td><code>offline</code> while you’re online</td><td>Check that <code>npx convex dev</code> is running if you use a local backend, and that the address ends in <code>.convex.site/clay</code>.</td></tr><tr><td>“Unknown player token”</td><td>This device was unlinked, or its player was deleted. Link it again, or call <code>startNewPlayer()</code>.</td></tr><tr><td>“This board does not accept scores from games”</td><td>Add the board to <code>CLIENT_BOARDS</code> and deploy again.</td></tr><tr><td>“That score is too high for this board”</td><td>Raise the number after the board’s name in <code>CLIENT_BOARDS</code>.</td></tr><tr><td>“internal compiler error” from Clay</td><td>Clay 0.5.14 fails on async functions that use a React state setter. Move the async work to its own file, as <a href="https://github.com/waynesutton/convex-clay-saves/blob/main/demo/src/ui/requests.ts"><code>requests.ts</code></a> does.</td></tr></tbody></table><p>Still stuck? <a href="https://github.com/waynesutton/convex-clay-saves/issues">Open an issue</a>.</p></section>
+
+<section id="changelog"><h2>Changelog</h2>
+<p>What changed for people using <code>convex-clay-saves</code>, newest first. The Clay docs and the newest Clay version are checked every three days, and anything that affects this component is listed here.</p>
+<p>Last checked on 29 December 2026. Tested with Clay 0.6.1. Clay 0.6.2 is out and hasn’t been tested yet.</p>
+<h3>Not released yet</h3>
+<p>These are on GitHub and will be in the next npm version. For the fix, copy <a href="https://github.com/waynesutton/convex-clay-saves/blob/main/clay/claySaves.ts"><code>clay/claySaves.ts</code></a> into your game again.</p>
+<p><strong>Fixed</strong></p>
+<ul>
+<li>Syncing more than eight saves at once no longer reports <code>offline</code> to a player who is online. Clay runs eight requests at a time, and the extra ones now return <code>rate-limited</code>, so you know to try again.</li>
+</ul>
+<p><strong>Added</strong></p>
+<ul>
+<li>The guide lists two of Clay’s own limits: eight requests at once, and 16 MiB for everything a game stores on a device.</li>
+<li>The guide explains why a game should keep its <code>gameId</code>.</li>
+<li>A 20 second demo video.</li>
+</ul>
+<p><strong>Changed</strong></p>
+<ul>
+<li>The demo game has easy, medium and hard rounds instead of two levels.</li>
+<li>The README has the npm install steps. The copy on npm still says the package isn’t there yet.</li>
+</ul>
+<h3>0.1.0 (29 December 2026)</h3>
+<p>The first release.</p>
+<ul>
+<li>Online saves for any Clay Engine game. They’re stored on the device first, so games work offline.</li>
+<li><code>sync()</code> sends a save or fetches a newer one. If both changed, the player picks which to keep.</li>
+<li>Device linking with a one-time code, for up to 10 devices. <code>unlinkOtherDevices()</code> signs out a lost one.</li>
+<li>Leaderboards, with a highest believable score for each board.</li>
+<li>A storage cap of 250 MB per game and 8 MB per player. Both can be changed, and your Convex logs warn you before it’s full.</li>
+<li>Limits for each player and each connection, so one person can’t use up everyone’s share.</li>
+<li><code>ClaySaves</code>, for posting scores and managing players from your own Convex functions.</li>
+<li>Earth Guard, a demo game you can run from the repo.</li>
+</ul>
+</section>
 
 <footer>Version 0.1.0, Apache 2.0 license. Made by <a href="https://github.com/waynesutton">Wayne Sutton</a>.</footer>
 </main></div>

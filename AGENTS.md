@@ -26,5 +26,6 @@ Read `THREADBEAR.md` first, then `README.md`. The original design is `BUILD-BRIE
 - `src/component/` is the Convex component, `clay/claySaves.ts` the game helper, `demo/` the Clay game.
 - Run `npm run check` after backend changes. Run `npm run codegen` after changing the component's functions or schema.
 - With `npm run dev` running on a local backend, run `npm run test:clay` after changing the helper or demo.
+- Log every change a user would notice in `CHANGELOG.md`, then repeat it in the Changelog section of `docs/index.html`.
 - Never store or log player tokens or link codes. Take the player from the bearer token, never the request body.
 - Ask Wayne before publishing to npm, submitting to the component directory, deploying to production or running `clay publish`, which is public by default.

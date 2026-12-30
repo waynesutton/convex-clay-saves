@@ -19,6 +19,7 @@ Use the current Convex and Clay docs over memory. Ask me before publishing to np
 
 On 28 December 2026 with Clay 0.5.14 and Convex 1.52, on a Mac against a local Convex backend. The storage limit was added and tested on 29 December, with Clay 0.6.1 against a cloud dev deployment. So were Earth Guard and the limits for each connection, which came out of a security review the same day.
 
+- Twelve saves syncing at once, which is more than Clay allows: the extra ones report `rate-limited`, not `offline`
 - 36 backend tests: retries after write conflicts, player isolation, conflicts, lost replies, 64 KiB cutoff, file cleanup, limits for players and connections, shared storage, link codes, scores and player deletion
 - 60 players joining, then saving, at the same moment
 - 40 players on one connection joining, saving and loading at the same moment

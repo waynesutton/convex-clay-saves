@@ -36,7 +36,8 @@
     "dist",
     "src",
     "!src/**/*.test.ts",
-    "clay"
+    "clay",
+    "CHANGELOG.md"
   ],
   "exports": {
     "./package.json": "./package.json",
