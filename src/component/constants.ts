@@ -37,7 +37,8 @@ export const RATE_LIMITS = {
   // Shared by everyone, so it is split up. On one row, most of 60 players joining at once failed.
   register: { kind: "fixed window", rate: 300, period: MINUTE, shards: 30 },
   // One connection can be a whole school or phone network, so these leave plenty of room.
-  registerPerConnection: { kind: "token bucket", rate: 60, period: HOUR },
+  // Split up too, for a class that starts together. It can refuse a little before 60.
+  registerPerConnection: { kind: "token bucket", rate: 60, period: HOUR, shards: 10 },
   redeemPerConnection: { kind: "fixed window", rate: 20, period: 10 * MINUTE },
   bytesPerConnection: { kind: "token bucket", rate: 50 * MIB, period: HOUR },
   // New space taken, not data moved. Saving the same amount again is free.

@@ -9,6 +9,7 @@ import {
   normalizeLinkCode,
   sha256,
 } from "./crypto.js";
+import { runMutation } from "./retry.js";
 import { isKey, isRevision, isScore, isText, parseName } from "./validate.js";
 
 type Body = Record<string, unknown>;
@@ -85,7 +86,7 @@ async function conflict(
 ): Promise<Response> {
   let cloud = await readSave(ctx, save);
   if (cloud === null) {
-    const again = await ctx.runMutation(internal.saves.load, { tokenHash, key });
+    const again = await runMutation(ctx, internal.saves.load, { tokenHash, key });
     if (again.status !== "ok") return fail(again);
     cloud = await readSave(ctx, again.save);
   }
@@ -144,14 +145,14 @@ function postAsPlayer(
 
 post("/register", async (ctx) => {
   const token = newToken();
-  const result = await ctx.runMutation(internal.players.register, {
+  const result = await runMutation(ctx, internal.players.register, {
     tokenHash: await sha256(token),
   });
   return result.status === "ok" ? reply(200, { token }) : fail(result);
 });
 
 postAsPlayer("/player/delete", async (ctx, _body, tokenHash) => {
-  const result = await ctx.runMutation(internal.players.removeByToken, {
+  const result = await runMutation(ctx, internal.players.removeByToken, {
     tokenHash,
   });
   return result.status === "ok" ? reply(200, { deleted: true }) : fail(result);
@@ -170,7 +171,7 @@ postAsPlayer("/saves/load", async (ctx, { key, revision }, tokenHash) => {
     return badRequest("Invalid revision");
   }
   for (let attempt = 0; attempt < 2; attempt++) {
-    const result = await ctx.runMutation(internal.saves.load, {
+    const result = await runMutation(ctx, internal.saves.load, {
       tokenHash,
       key,
       knownRevision: revision,
@@ -194,7 +195,7 @@ postAsPlayer("/saves/push", async (ctx, body, tokenHash) => {
   if (size > MAX_SAVE_BYTES) {
     return fail({ status: "too_large", message: "Save is over 3 MiB" });
   }
-  const result = await ctx.runMutation(internal.saves.push, {
+  const result = await runMutation(ctx, internal.saves.push, {
     tokenHash,
     key,
     baseRevision,
@@ -213,7 +214,7 @@ postAsPlayer("/saves/push", async (ctx, body, tokenHash) => {
 postAsPlayer("/saves/delete", async (ctx, { key, baseRevision }, tokenHash) => {
   if (!isKey(key)) return badRequest("Invalid key");
   if (!isRevision(baseRevision)) return badRequest("Invalid baseRevision");
-  const result = await ctx.runMutation(internal.saves.remove, {
+  const result = await runMutation(ctx, internal.saves.remove, {
     tokenHash,
     key,
     baseRevision,
@@ -228,7 +229,7 @@ postAsPlayer("/saves/delete", async (ctx, { key, baseRevision }, tokenHash) => {
 
 postAsPlayer("/link/create", async (ctx, _body, tokenHash) => {
   const code = newLinkCode();
-  const result = await ctx.runMutation(internal.links.create, {
+  const result = await runMutation(ctx, internal.links.create, {
     tokenHash,
     codeHash: await sha256(code),
   });
@@ -240,7 +241,7 @@ postAsPlayer("/link/create", async (ctx, _body, tokenHash) => {
 postAsPlayer("/link/redeem", async (ctx, { code }, tokenHash) => {
   if (!isText(code) || code.length > 32) return badRequest("Invalid code");
   const token = newToken();
-  const result = await ctx.runMutation(internal.links.redeem, {
+  const result = await runMutation(ctx, internal.links.redeem, {
     tokenHash,
     codeHash: await sha256(normalizeLinkCode(code)),
     newTokenHash: await sha256(token),
@@ -249,7 +250,7 @@ postAsPlayer("/link/redeem", async (ctx, { code }, tokenHash) => {
 });
 
 postAsPlayer("/devices/unlink-others", async (ctx, _body, tokenHash) => {
-  const result = await ctx.runMutation(internal.players.unlinkOthers, { tokenHash });
+  const result = await runMutation(ctx, internal.players.unlinkOthers, { tokenHash });
   return result.status === "ok" ? reply(200, { unlinked: result.unlinked }) : fail(result);
 });
 
@@ -282,7 +283,7 @@ postAsPlayer("/scores/submit", async (ctx, body, tokenHash) => {
     });
   }
   if (score > highest) return badRequest("That score is too high for this board");
-  const result = await ctx.runMutation(internal.scores.submitByToken, {
+  const result = await runMutation(ctx, internal.scores.submitByToken, {
     tokenHash,
     board,
     name,

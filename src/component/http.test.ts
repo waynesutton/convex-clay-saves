@@ -352,12 +352,16 @@ describe("one connection can't use up the game", () => {
     vi.useFakeTimers();
     const { t } = setup();
     const busy = from(t, "203.0.113.7");
-    for (let i = 0; i < 60; i++) expect((await busy.post("/register", {})).status).toBe(200);
-    const refused = await busy.post("/register", {});
+    // The limit is split into shards, so the first refusal comes near 60, never after it.
+    let joined = 0;
+    let refused = await busy.post("/register", {});
+    for (; refused.status === 200; joined++) refused = await busy.post("/register", {});
+    expect(joined).toBeGreaterThan(40);
+    expect(joined).toBeLessThanOrEqual(60);
     expect(refused.status).toBe(429);
     expect(refused.body.retryAfterMs).toBeGreaterThan(0);
     expect((await from(t, "203.0.113.8").post("/register", {})).status).toBe(200);
-    vi.advanceTimersByTime(60_000);
+    vi.advanceTimersByTime(60 * 60_000);
     expect((await busy.post("/register", {})).status).toBe(200);
   });
 
