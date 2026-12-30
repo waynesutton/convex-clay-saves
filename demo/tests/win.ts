@@ -2,7 +2,7 @@
 import "../main";
 import { expect, type Page } from "clay/test";
 import { save } from "../src/cloud/save";
-import { fighting, startRound, strike } from "../src/game/battle";
+import { fighting, player, startRound, strike } from "../src/game/battle";
 import { LEVELS, useGame } from "../src/game/state";
 
 export default async function test(page: Page): Promise<void> {
@@ -23,4 +23,17 @@ export default async function test(page: Page): Promise<void> {
     expect(save.get().best).toBe(round.score);
     await expect(page.getByText("You saved Earth")).toBeVisible();
     await page.screenshot({ path: "won.png" });
+
+    // Leaving partway through a round, the title must come back tidy.
+    startRound();
+    await page.keyboard.down("KeyD");
+    await page.step(200);
+    await page.keyboard.up("KeyD");
+    strike(-40, 20);
+    useGame.setState({ screen: "over" });
+    await page.step(5);
+    await page.getByText("Back").click();
+    await page.step(5);
+    expect(player.position.x).toBe(0);
+    await page.screenshot({ path: "title-again.png" });
 }

@@ -68,6 +68,7 @@ for (let row = 0; row < ROWS; row++) {
 /** speed is 1 for normal time, less for slow motion. Nothing can hurt the player while safe is true. */
 export const control = { speed: 1, safe: false };
 
+let rested = false; // True while everyone is lined up for the title
 let spare = 0; // Time not yet simulated
 let marchX = 0;
 let marchY = 0;
@@ -141,6 +142,7 @@ function setPower(power: Power): void {
 
 /** The invaders as they wait behind the title. */
 function rest(): void {
+    rested = true;
     clearShots();
     for (const capsule of capsules) capsule.view.visible = false;
     setPower("");
@@ -151,6 +153,7 @@ rest();
 
 export function startRound(): void {
     rest();
+    rested = false;
     spare = 0;
     reload = 0;
     streak = 0;
@@ -533,7 +536,8 @@ export function update(dt: number): void {
     title.visible = screen === "title";
     showBunkers(screen !== "title"); // The menu goes there
     if (screen !== "play") {
-        if (screen === "title" && !invaders[0].alive) rest();
+        // Coming back after a round, line everyone up again so nothing covers the title.
+        if (screen === "title" && !rested) rest();
         player.visible = screen === "title";
         ring.visible = false;
         return;
