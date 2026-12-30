@@ -6,8 +6,6 @@ It has two parts: a [Convex component](https://docs.convex.dev/components/overvi
 
 [![The demo game's save travels through Convex to a second computer. That computer plays on offline, and its newer save travels back once it reconnects.](docs/demo-preview.webp)](https://waynesutton.github.io/convex-clay-saves/)
 
-[Watch the 20 second video with sound](https://waynesutton.github.io/convex-clay-saves/demo.mp4).
-
 **[Read the docs](https://waynesutton.github.io/convex-clay-saves/)** for a full guide, including when not to use it. See [what changed](CHANGELOG.md) in each version.
 
 ## Run the demo
