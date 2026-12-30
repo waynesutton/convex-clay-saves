@@ -19,8 +19,9 @@ Use the current Convex and Clay docs over memory. Ask me before publishing to np
 
 On 28 December 2026 with Clay 0.5.14 and Convex 1.52, on a Mac against a local Convex backend. The storage limit was added and tested on 29 December, with Clay 0.6.1 against a cloud dev deployment. So were Earth Guard and the limits for each connection, which came out of a security review the same day.
 
-- 33 backend tests: player isolation, conflicts, lost replies, 64 KiB cutoff, file cleanup, limits for players and connections, shared storage, link codes, scores and player deletion
+- 36 backend tests: retries after write conflicts, player isolation, conflicts, lost replies, 64 KiB cutoff, file cleanup, limits for players and connections, shared storage, link codes, scores and player deletion
 - 60 players joining, then saving, at the same moment
+- 40 players on one connection joining, saving and loading at the same moment
 - The helper inside Clay: offline play, conflicts both ways, saving during a sync, 200 KB saves, linking and deletion
 - A macOS desktop build of the first demo, Orb Run, which Earth Guard replaced: launches, registers a player and reaches the backend
 - The packed component in a new Convex project: installs, saves and loads
@@ -32,7 +33,7 @@ On 28 December 2026 with Clay 0.5.14 and Convex 1.52, on a Mac against a local C
 - [ ] Play a full round in a desktop build, then try Windows, Linux and mobile
 - [ ] Ask the Clay team whether games sent with `clay publish` keep `network.httpHosts` access
 - [ ] Check that the rate limits in `src/component/constants.ts` suit a real launch
-- [ ] Publish to npm, then replace the `npm pack` steps in `README.md` and `docs/index.html` with `npm install convex-clay-saves`
+- [x] **Publish to npm.** Version 0.1.0 went out on 29 December 2026.
 
 ## Changes from the brief
 

@@ -50,11 +50,15 @@ CLAY_DATA_DIR=/tmp/earth-guard-b clay run --project-root demo
 
 Choose **Link a device** on both, show a code on the first and enter it on the second.
 
+Linking makes both devices the same player, so they share one online save. It takes the place of signing in. If the second device already had progress, you choose which save to keep. [More about linking](https://waynesutton.github.io/convex-clay-saves/#devices).
+
 ## Add it to your own game
 
-The package is not on npm yet. Run `npm pack` here and install the `.tgz` file in your Convex project.
+**1. Install the component** in your Convex project's folder, then add it to your config.
 
-**1. Install the component.**
+```bash
+npm install convex-clay-saves
+```
 
 ```ts
 // convex/convex.config.ts

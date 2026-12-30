@@ -140,14 +140,18 @@ clay run --project-root demo</code></pre><button type="button" class="copy">Copy
 <h3>Play as a second device</h3>
 <p>Open a third terminal in the same folder. This gives the game a separate save folder, so it acts like another computer.</p>
 <div class="code"><pre tabindex="0"><code>CLAY_DATA_DIR=/tmp/earth-guard-b clay run --project-root demo</code></pre><button type="button" class="copy">Copy</button></div>
-<p>Choose <strong>Link a device</strong> on both. Show a code on the first and enter it on the second.</p></section>
+<p>Choose <strong>Link a device</strong> on both. Show a code on the first and enter it on the second. Both now share one save. See <a href="#devices">what linking does</a>.</p>
+<h3>What the label in the corner means</h3>
+<table><thead><tr><th scope="col">Label</th><th scope="col">Where your progress is</th></tr></thead><tbody>
+<tr><td>Saved online</td><td>On this device and in Convex. They match.</td></tr>
+<tr><td>Saved on this device</td><td>Only here for now. The demo tries again after your next round.</td></tr>
+<tr><td>Offline</td><td>Only here. It tries again every 15 seconds.</td></tr>
+<tr><td>Cloud full</td><td>Only here, because the game’s online space is used up.</td></tr>
+</tbody></table></section>
 
 <section id="convex"><h2>Add it to Convex</h2>
-<p>The package isn’t on npm yet, so build it from the repo first. Run this in the <code>convex-clay-saves</code> folder:</p>
-<div class="code"><pre tabindex="0"><code>npm install
-npm pack</code></pre><button type="button" class="copy">Copy</button></div>
-<p>Then install the file it made, from your own Convex project’s folder. Change the path to match where you cloned the repo.</p>
-<div class="code"><pre tabindex="0"><code>npm install ../convex-clay-saves/convex-clay-saves-0.1.0.tgz</code></pre><button type="button" class="copy">Copy</button></div>
+<p>Install the <a href="https://www.npmjs.com/package/convex-clay-saves">package</a> in your Convex project’s folder:</p>
+<div class="code"><pre tabindex="0"><code>npm install convex-clay-saves</code></pre><button type="button" class="copy">Copy</button></div>
 <p>Add the component in <code>convex/convex.config.ts</code>:</p>
 <div class="code"><pre tabindex="0"><code>import { defineApp } from &quot;convex/server&quot;;
 import claySaves from &quot;convex-clay-saves/convex.config.js&quot;;
@@ -207,7 +211,22 @@ sync(&quot;save&quot;).then((result) =&gt; console.log(result.status));</code></
 }</code></pre><button type="button" class="copy">Copy</button></div></section>
 
 <section id="devices"><h2>Link and unlink devices</h2>
-<p>One device shows a code and the other enters it. The code works once and lasts 10 minutes. Link up to 10 devices. An eleventh signs out the oldest.</p>
+<p><strong>Linking lets one player use the same save on more than one device.</strong> Play on a laptop, link a desktop, and carry on there with the same progress. It takes the place of signing in, because players don’t have accounts.</p>
+<h3>What the player does</h3>
+<ol>
+<li>On the device with the progress to keep, choose <strong>Link a device</strong>, then <strong>Show a code</strong>.</li>
+<li>On the other device, choose <strong>Link a device</strong>, type the code and choose <strong>Link</strong>.</li>
+</ol>
+<p>The code works once and lasts 10 minutes.</p>
+<h3>What happens next</h3>
+<ul>
+<li>Both devices are now the same player, with the same online saves and leaderboard place. Each picks up the other’s progress when it syncs.</li>
+<li>If the second device already had its own progress, the player chooses which save to keep. The two aren’t added together.</li>
+<li>A score the second device posted before linking stays on the leaderboard as a separate entry.</li>
+<li>Both devices keep working, online or off. A player can link up to 10. An eleventh signs out the oldest.</li>
+</ul>
+<p>It’s also the only way back in. If a player loses a device, any other linked one still has the online save. With nothing else linked, that save is out of reach.</p>
+<h3>Add it to your game</h3>
 <div class="code"><pre tabindex="0"><code>// On the first device
 const link = await createLinkCode();
 if (link.status === &quot;ok&quot;) console.log(link.code);
@@ -260,7 +279,12 @@ export const leaderboard = query({
 npx convex run storage:largest</code></pre><button type="button" class="copy">Copy</button></div>
 <p>Each sync uses 2 function calls, so 1 million calls is about 500,000 syncs. The cap doesn’t cover calls or bandwidth. Set <a href="https://docs.convex.dev/production/usage-limits">usage limits</a> for those.</p></section>
 
-<section id="limits"><h2>Limits</h2><table><thead><tr><th scope="col">Limit</th><th scope="col">Value</th></tr></thead><tbody><tr><td>One save</td><td>3 MiB</td></tr><tr><td>Save keys per player</td><td>32, including deleted ones</td></tr><tr><td>Space per player</td><td>8 MiB, or <code>MAX_PLAYER_MB</code></td></tr><tr><td>Space for all players</td><td>250 MiB, or <code>MAX_TOTAL_MB</code></td></tr><tr><td>Linked devices</td><td>10</td></tr><tr><td>Writes per player</td><td>30 saves and 10 scores a minute</td></tr><tr><td>New players</td><td>60 an hour from one connection, 300 a minute in total</td></tr><tr><td>Link code attempts</td><td>5 per player and 20 per connection, every 10 minutes</td></tr><tr><td>Save data moved</td><td>50 MiB an hour from one connection. Saves up to 4 KiB don’t count.</td></tr><tr><td>New space taken</td><td>25 MiB a day from one connection. Saving over the same space is free.</td></tr></tbody></table><p>Players behind one router share a connection. For a school or an event, raise those limits in <code>src/component/constants.ts</code>.</p></section>
+<section id="limits"><h2>Limits</h2><table><thead><tr><th scope="col">Limit</th><th scope="col">Value</th></tr></thead><tbody><tr><td>One save</td><td>3 MiB</td></tr><tr><td>Save keys per player</td><td>32, including deleted ones</td></tr><tr><td>Space per player</td><td>8 MiB, or <code>MAX_PLAYER_MB</code></td></tr><tr><td>Space for all players</td><td>250 MiB, or <code>MAX_TOTAL_MB</code></td></tr><tr><td>Linked devices</td><td>10</td></tr><tr><td>Writes per player</td><td>30 saves and 10 scores a minute</td></tr><tr><td>New players</td><td>60 an hour from one connection, 300 a minute in total</td></tr><tr><td>Link code attempts</td><td>5 per player and 20 per connection, every 10 minutes</td></tr><tr><td>Save data moved</td><td>50 MiB an hour from one connection. Saves up to 4 KiB don’t count.</td></tr><tr><td>New space taken</td><td>25 MiB a day from one connection. Saving over the same space is free.</td></tr></tbody></table><p>Players behind one router share a connection. For a school or an event, raise those limits in <code>src/component/constants.ts</code>.</p>
+<h3>Check how it copes with a crowd</h3>
+<p>After a busy day, <a href="https://docs.convex.dev/cli/reference/insights">Convex insights</a> lists calls that got in each other’s way or hit a limit in the last 72 hours. Run it from your app’s folder. Add <code>--prod</code> for your live game.</p>
+<div class="code"><pre tabindex="0"><code>npx convex insights --details</code></pre><button type="button" class="copy">Copy</button></div>
+<p>“OCC Retried” means Convex sorted it out. “OCC Failed Permanently” means it gave up on a call. The component then tries again up to four times, so check your logs for errors before you worry.</p>
+</section>
 
 <section id="security"><h2>Security and privacy</h2>
 <ul>
@@ -271,7 +295,8 @@ npx convex run storage:largest</code></pre><button type="button" class="copy">Co
 <li><code>deletePlayer()</code> in the helper removes everything the player stored online. The save on their device stays.</li>
 </ul>
 <p>Before a public launch, lower <code>MAX_PLAYER_MB</code>, set a maximum score for each board, and turn on Convex usage limits.</p>
-<p>Found a problem? <a href="https://github.com/waynesutton/convex-clay-saves/security/advisories/new">Report it privately</a>.</p></section>
+<p>Found a problem? <a href="https://github.com/waynesutton/convex-clay-saves/security/advisories/new">Report it privately</a>.</p>
+</section>
 
 <section id="help"><h2>Troubleshooting</h2><table><thead><tr><th scope="col">What you see</th><th scope="col">What to do</th></tr></thead><tbody><tr><td>A message naming <code>network.httpHosts</code></td><td>The address in <code>configure()</code> isn’t in <code>clay.json</code>. The host and port must both match.</td></tr><tr><td><code>offline</code> while you’re online</td><td>Check that <code>npx convex dev</code> is running if you use a local backend, and that the address ends in <code>.convex.site/clay</code>.</td></tr><tr><td>“Unknown player token”</td><td>This device was unlinked, or its player was deleted. Link it again, or call <code>startNewPlayer()</code>.</td></tr><tr><td>“This board does not accept scores from games”</td><td>Add the board to <code>CLIENT_BOARDS</code> and deploy again.</td></tr><tr><td>“That score is too high for this board”</td><td>Raise the number after the board’s name in <code>CLIENT_BOARDS</code>.</td></tr><tr><td>“internal compiler error” from Clay</td><td>Clay 0.5.14 fails on async functions that use a React state setter. Move the async work to its own file, as <a href="https://github.com/waynesutton/convex-clay-saves/blob/main/demo/src/ui/requests.ts"><code>requests.ts</code></a> does.</td></tr></tbody></table><p>Still stuck? <a href="https://github.com/waynesutton/convex-clay-saves/issues">Open an issue</a>.</p></section>
 
