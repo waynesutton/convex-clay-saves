@@ -2,7 +2,13 @@
 
 What changed for people using `convex-clay-saves`, newest first. The Clay docs and the newest Clay version are checked every three days, and anything that affects this component is listed here.
 
-Last checked on 29 December 2026. Tested with Clay 0.6.2, the newest version.
+Last checked on 30 December 2026. Tested with Clay 0.6.3, the newest version.
+
+## Not released yet
+
+### Added
+
+- The demo game has a Quit button on its title screen.
 
 ## 0.1.1 (29 December 2026)
 

@@ -59,6 +59,8 @@ function Title() {
             <div className="row">
                 <button onClick={() => open("scores")}>Leaderboard</button>
                 <button onClick={() => open("link")}>Link a device</button>
+                {/* Clay's window.close() quits the game. A game opened full screen has no other way out. */}
+                <button id="quit" onClick={() => window.close()}>Quit</button>
             </div>
         </div>
     );

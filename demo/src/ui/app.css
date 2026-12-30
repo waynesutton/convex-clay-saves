@@ -13,6 +13,7 @@ button:disabled { opacity: 0.5; }
 input { width: 13rem; padding: 0.6rem 0.8rem; border: 0.12rem solid #2fae18; border-radius: 0; background: #020b04; color: #d9ffe0; font-size: 1.1rem; }
 .row { display: flex; gap: 0.7rem; align-items: center; }
 .screen .row button { min-width: 8rem; }
+.title .row button { min-width: 11.5rem; }
 .totals { display: flex; gap: 2rem; align-items: center; margin-bottom: 0.4rem; font-size: 1.1rem; color: #a9d8b0; }
 .totals strong { color: #ffd800; }
 .muted { color: #a9d8b0; font-size: 1.1rem; }
