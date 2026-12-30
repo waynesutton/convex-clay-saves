@@ -4,7 +4,9 @@ What changed for people using `convex-clay-saves`, newest first. The Clay docs a
 
 Last checked on 30 December 2026. Tested with Clay 0.6.3, the newest version.
 
-## Not released yet
+## 0.1.2 (30 December 2026)
+
+No code changed, so there is nothing to copy into your game again.
 
 ### Added
 
