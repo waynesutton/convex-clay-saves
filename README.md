@@ -6,31 +6,39 @@ Games save to local storage first, so they work offline. `sync()` then exchanges
 
 ## Run the demo
 
-You need Node.js and Clay 0.5.14 or later.
+You need Node.js and Clay 0.5.14 or later. Run every command below from the `convex-clay-saves` folder, the one with `package.json` in it. Don't `cd` into `demo`.
+
+**1. Get the code.**
 
 ```bash
+git clone https://github.com/waynesutton/convex-clay-saves.git
+cd convex-clay-saves
 npm install
 ```
 
-Start Convex and leave it running. Without a Convex login, this uses a backend on your own machine.
+**2. Start Convex** and leave it running. Without a Convex login, this uses a backend on your own machine.
 
 ```bash
 npm run dev
 ```
 
-In a second terminal, point the demo at that backend and play:
+**3. Open a second terminal**, go to the same folder, and point the demo at your backend. You only need this once.
 
 ```bash
+cd convex-clay-saves
 npm run demo:host
 ```
+
+**4. Play**, in that second terminal. `--project-root demo` tells Clay the game is in the `demo` folder.
 
 ```bash
 clay run --project-root demo
 ```
 
-To act as a second device, give it another save folder:
+**To act as a second device**, open a third terminal in the same folder and give the game another save folder:
 
 ```bash
+cd convex-clay-saves
 CLAY_DATA_DIR=/tmp/orb-b clay run --project-root demo
 ```
 
