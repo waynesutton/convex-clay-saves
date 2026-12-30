@@ -3,7 +3,7 @@ import "./app.css";
 import { mount } from "clay/ui";
 import { useEffect, useState } from "react";
 import { resolve } from "../cloud/claySaves";
-import { SAVE_KEY, save, syncNow, useCloud } from "../cloud/save";
+import { CLOUD, SAVE_KEY, save, syncNow, useCloud } from "../cloud/save";
 import { startRound } from "../game/battle";
 import { LEVELS, go, useGame, type Screen } from "../game/state";
 import { clearRequests, enterCode, loadScores, postBest, showCode, unlinkOthers, useRequests } from "./requests";
@@ -57,8 +57,9 @@ function Title() {
             <Totals />
             <button className="primary" onClick={() => startRound()}>Play</button>
             <div className="row">
-                <button onClick={() => open("scores")}>Leaderboard</button>
-                <button onClick={() => open("link")}>Link a device</button>
+                {/* Both need a server, so a build without one leaves them out. */}
+                {CLOUD && <button onClick={() => open("scores")}>Leaderboard</button>}
+                {CLOUD && <button onClick={() => open("link")}>Link a device</button>}
                 {/* Clay's window.close() quits the game. A game opened full screen has no other way out. */}
                 <button id="quit" onClick={() => window.close()}>Quit</button>
             </div>
@@ -113,10 +114,10 @@ function RoundOver() {
             {record && <span className="record">New best</span>}
             <h1>{grouped(score)}</h1>
             <Totals />
-            <div className="row">
+            {CLOUD && <div className="row">
                 <input id="name" value={name} maxLength={24} placeholder="Name" onChange={(event) => setName(event.target.value)} />
                 <button disabled={working} onClick={() => { postBest(name); }}>Post best</button>
-            </div>
+            </div>}
             <Message />
             <button className="primary" onClick={() => startRound()}>Play again</button>
             <button onClick={() => open("title")}>Back</button>

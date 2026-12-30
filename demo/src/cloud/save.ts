@@ -6,7 +6,9 @@ import { CLOUD_URL } from "./config";
 export interface Save { stopped: number; best: number; name: string; }
 export const SAVE_KEY = "earth-guard";
 
-configure({ url: CLOUD_URL });
+/** False when the game is built with no server address. Saves then stay on this device. */
+export const CLOUD = CLOUD_URL.length > 0;
+if (CLOUD) configure({ url: CLOUD_URL });
 
 export const save = new Slot<Save>({
     key: SAVE_KEY,
@@ -54,6 +56,7 @@ function showResult(result: SyncResult): void {
 }
 
 export async function syncNow(): Promise<void> {
+    if (!CLOUD) return;
     show("Syncing", false);
     let result = await sync(SAVE_KEY);
     // Busy means the save changed while the request was running.

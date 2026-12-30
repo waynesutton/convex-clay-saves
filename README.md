@@ -54,6 +54,10 @@ Choose **Link a device** on both, show a code on the first and enter it on the s
 
 Linking makes both devices the same player, so they share one online save. It takes the place of signing in. If the second device already had progress, you choose which save to keep. [More about linking](https://waynesutton.github.io/convex-clay-saves/#devices).
 
+**To play with no server**, run `npm run demo:host -- local`. Saves then stay on the device, and the leaderboard and linking are hidden. Run `npm run demo:host` to turn cloud saves back on.
+
+**To publish the demo in the Clay app** without a server, run `npm run demo:publish-copy`. It makes a no-server copy in `.publish/earth-guard`, ready for `clay publish`. Run it again before each update, because the copy keeps the `gameId` Clay gave it.
+
 ## Add it to your own game
 
 **1. Install the component** in your Convex project's folder, then add it to your config.
@@ -211,4 +215,6 @@ The limits from Convex are fixed in `src/component/constants.ts`. Players behind
 | `npm run codegen` | Regenerate types after changing the component |
 | `npm run helper:sync` | Copy the helper into the demo |
 | `npm run demo:host -- <url>` | Point the demo at a deployment |
+| `npm run demo:host -- local` | Run the demo with no server. Saves stay on the device. |
+| `npm run demo:publish-copy` | Make a no-server copy of the demo in `.publish/earth-guard`, ready for `clay publish` |
 | `npm run test:clay` | Helper tests and a two-device playthrough. Needs `npm run dev` on a local backend, or add `-- <url>` to test a cloud dev deployment. |

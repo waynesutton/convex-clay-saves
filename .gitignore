@@ -8,3 +8,4 @@ dist
 demo/.clay
 demo/.agents
 demo/dist
+.publish

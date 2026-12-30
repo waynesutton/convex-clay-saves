@@ -141,6 +141,10 @@ clay run --project-root demo</code></pre><button type="button" class="copy">Copy
 <p>Open a third terminal in the same folder. This gives the game a separate save folder, so it acts like another computer.</p>
 <div class="code"><pre tabindex="0"><code>CLAY_DATA_DIR=/tmp/earth-guard-b clay run --project-root demo</code></pre><button type="button" class="copy">Copy</button></div>
 <p>Choose <strong>Link a device</strong> on both. Show a code on the first and enter it on the second. Both now share one save. See <a href="#devices">what linking does</a>.</p>
+<h3>Play with no server</h3>
+<p>Saves then stay on the device, and the leaderboard and linking are hidden. Run <code>npm run demo:host</code> to turn cloud saves back on.</p>
+<div class="code"><pre tabindex="0"><code>npm run demo:host -- local</code></pre><button type="button" class="copy">Copy</button></div>
+<p>To publish the demo in the Clay app without a server, run <code>npm run demo:publish-copy</code>. It makes a no-server copy in <code>.publish/earth-guard</code>, ready for <code>clay publish</code>. Run it again before each update, because the copy keeps the <code>gameId</code> Clay gave it.</p>
 <h3>What the label in the corner means</h3>
 <table><thead><tr><th scope="col">Label</th><th scope="col">Where your progress is</th></tr></thead><tbody>
 <tr><td>Saved online</td><td>On this device and in Convex. They match.</td></tr>
@@ -308,6 +312,8 @@ npx convex run storage:largest</code></pre><button type="button" class="copy">Co
 <p><strong>Added</strong></p>
 <ul>
 <li>The demo game has a Quit button on its title screen.</li>
+<li>The demo can run with no server, with saves kept on the device: <code>npm run demo:host -- local</code>.</li>
+<li><code>npm run demo:publish-copy</code> makes a no-server copy of the demo, ready to publish in the Clay app.</li>
 <li>The guide says that signed packages also need the same signing key to keep their saves.</li>
 </ul>
 <h3>0.1.1 (29 December 2026)</h3>

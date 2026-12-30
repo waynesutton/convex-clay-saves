@@ -29,6 +29,7 @@
     "helper:sync": "node scripts/helper.mjs copy",
     "helper:check": "node scripts/helper.mjs check",
     "demo:host": "node scripts/demo-host.mjs",
+    "demo:publish-copy": "node scripts/demo-publish-copy.mjs",
     "test:clay": "node scripts/clay-test.mjs",
     "check": "npm run helper:check && npm run typecheck && npm test"
   },
