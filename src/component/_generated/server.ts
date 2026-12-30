@@ -40,6 +40,8 @@ type Env = {
   readonly CONVEX_CLOUD_URL: string;
   readonly CONVEX_SITE_URL: string;
   readonly CLIENT_BOARDS: string | undefined;
+  readonly MAX_PLAYER_MB: string | undefined;
+  readonly MAX_TOTAL_MB: string | undefined;
 };
 
 /**

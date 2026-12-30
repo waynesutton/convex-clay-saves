@@ -2,7 +2,8 @@
 // Saves always go to local storage first. sync() then exchanges them with Convex.
 import { storage } from "clay";
 
-export type SyncStatus = "synced" | "pulled" | "conflict" | "offline" | "rate-limited" | "busy" | "error";
+/** "full" means the cloud has no room for this save. It stays safe on this device, and retrying alone won't help. */
+export type SyncStatus = "synced" | "pulled" | "conflict" | "offline" | "rate-limited" | "busy" | "full" | "error";
 export interface SyncResult { status: SyncStatus; message: string; }
 
 export type ActionStatus = "ok" | "offline" | "rate-limited" | "error";
@@ -203,6 +204,7 @@ export async function sync(key: string): Promise<SyncResult> {
 function syncFailure(reply: Reply): SyncResult {
     if (reply.status === OFFLINE) return { status: "offline", message: reply.message };
     if (reply.status === 429) return { status: "rate-limited", message: reply.message };
+    if (reply.status === 413 || reply.status === 507) return { status: "full", message: reply.message };
     return { status: "error", message: reply.message };
 }
 
@@ -235,7 +237,7 @@ async function pull(key: string): Promise<SyncResult> {
     if (player.status !== "ok") return { status: player.status, message: player.message };
     const token = currentToken();
     const before = readLocal(key);
-    const reply = await post("/saves/load", JSON.stringify({ key: key }), token);
+    const reply = await post("/saves/load", JSON.stringify({ key: key, revision: before.revision }), token);
     if (currentToken() !== token) return { status: "busy", message: "The player changed during the sync" };
     if (reply.status !== 200) return syncFailure(reply);
 

@@ -45,6 +45,16 @@ export class ClaySaves {
     return ctx.runMutation(this.component.scores.remove, { board, playerId });
   }
 
+  /** How much of MAX_TOTAL_MB is used. The level is "warning" from 80%. */
+  storageUsage(ctx: RunQueryCtx): Promise<{
+    usedBytes: number;
+    limitBytes: number;
+    percent: number;
+    level: "ok" | "warning" | "full";
+  }> {
+    return ctx.runQuery(this.component.storage.usage, {});
+  }
+
   /** Deletes the player's saves, files, scores, devices and codes. */
   deletePlayer(ctx: RunMutationCtx, playerId: string): Promise<boolean> {
     return ctx.runMutation(this.component.players.remove, { playerId });

@@ -37,6 +37,9 @@ function showResult(result: SyncResult): void {
         case "offline":
             show("Offline", false);
             break;
+        case "full":
+            show("Cloud full. Saved on this device", false);
+            break;
         case "rate-limited":
         case "busy":
             show("Saved on this device", false);

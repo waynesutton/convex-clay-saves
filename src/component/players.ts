@@ -8,6 +8,7 @@ import {
   type QueryCtx,
 } from "./_generated/server.js";
 import { rateLimited, rateLimiter } from "./limits.js";
+import { reserveStorage } from "./storage.js";
 
 export async function playerFromToken(
   ctx: QueryCtx | MutationCtx,
@@ -32,6 +33,8 @@ export const register = internalMutation({
 });
 
 async function removePlayer(ctx: MutationCtx, playerId: Id<"players">) {
+  const player = await ctx.db.get(playerId);
+  await reserveStorage(ctx, -(player?.bytes ?? 0));
   for await (const save of ctx.db
     .query("saves")
     .withIndex("by_player_and_key", (q) => q.eq("playerId", playerId))) {

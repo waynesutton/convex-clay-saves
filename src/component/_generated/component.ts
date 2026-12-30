@@ -62,4 +62,18 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
         Name
       >;
     };
+    storage: {
+      usage: FunctionReference<
+        "query",
+        "internal",
+        {},
+        {
+          level: "ok" | "warning" | "full";
+          limitBytes: number;
+          percent: number;
+          usedBytes: number;
+        },
+        Name
+      >;
+    };
   };

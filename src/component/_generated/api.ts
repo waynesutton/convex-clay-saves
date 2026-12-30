@@ -16,6 +16,7 @@ import type * as links from "../links.js";
 import type * as players from "../players.js";
 import type * as saves from "../saves.js";
 import type * as scores from "../scores.js";
+import type * as storage from "../storage.js";
 import type * as validate from "../validate.js";
 
 import type {
@@ -34,6 +35,7 @@ const fullApi: ApiFromModules<{
   players: typeof players;
   saves: typeof saves;
   scores: typeof scores;
+  storage: typeof storage;
   validate: typeof validate;
 }> = anyApi as any;
 

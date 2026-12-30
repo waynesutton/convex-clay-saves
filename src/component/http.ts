@@ -28,7 +28,8 @@ type Failure =
   | { status: "bad_token" }
   | { status: "bad_code" }
   | { status: "rate_limited"; retryAfterMs: number }
-  | { status: "too_large"; message: string };
+  | { status: "too_large"; message: string }
+  | { status: "storage_full" };
 
 function fail(result: Failure): Response {
   switch (result.status) {
@@ -47,6 +48,12 @@ function fail(result: Failure): Response {
       });
     case "too_large":
       return reply(413, { code: "too_large", message: result.message });
+    // Not a 429: waiting doesn't help, so clients must not treat it as a rate limit.
+    case "storage_full":
+      return reply(507, {
+        code: "storage_full",
+        message: "Cloud storage for this game is full",
+      });
   }
 }
 
@@ -157,13 +164,23 @@ postAsPlayer("/saves/list", async (ctx, _body, tokenHash) => {
     : fail(result);
 });
 
-postAsPlayer("/saves/load", async (ctx, { key }, tokenHash) => {
+postAsPlayer("/saves/load", async (ctx, { key, revision }, tokenHash) => {
   if (!isKey(key)) return badRequest("Invalid key");
+  if (revision !== undefined && !isRevision(revision)) {
+    return badRequest("Invalid revision");
+  }
   for (let attempt = 0; attempt < 2; attempt++) {
-    const result = await ctx.runQuery(internal.saves.load, { tokenHash, key });
+    const result = await ctx.runQuery(internal.saves.load, {
+      tokenHash,
+      key,
+      knownRevision: revision,
+    });
     if (result.status !== "ok") return fail(result);
     const save = await readSave(ctx, result.save);
-    if (save !== null) return reply(200, { found: result.found, ...save });
+    if (save !== null) {
+      const { found, unchanged } = result;
+      return reply(200, { found, unchanged, ...save });
+    }
   }
   throw new Error("Save file is missing");
 });

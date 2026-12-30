@@ -93,6 +93,15 @@ export default async function test(page: Page): Promise<void> {
     expect(big.get().note.length).toBe(200000);
     expect(big.get().coins).toBe(2);
 
+    // A save the cloud has no room for stays here, and is not reported as a wait or a lost connection.
+    const huge = slot("huge");
+    huge.set({ coins: 7, note: "x".repeat(3 * 1024 * 1024) });
+    expect((await sync("huge")).status).toBe("full");
+    expect((await sync("huge")).status).toBe("full");
+    expect(huge.get().coins).toBe(7);
+    huge.set({ coins: 7, note: "" });
+    expect((await sync("huge")).status).toBe("synced");
+
     // Scores.
     expect((await submitScore(BOARD, "Tester", 3)).status).toBe("ok");
     expect((await submitScore("closed", "Tester", 3)).status).toBe("error");

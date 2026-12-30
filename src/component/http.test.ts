@@ -220,6 +220,114 @@ describe("saves", () => {
   });
 });
 
+describe("storage", () => {
+  const KIB = 1024;
+  const text = (kib: number, letter = "s") => letter.repeat(kib * KIB);
+  const totals = (t: ReturnType<typeof setup>["t"]) =>
+    t.run(async (ctx) => {
+      const add = (values: number[]) => values.reduce((total, value) => total + value, 0);
+      return {
+        counted: add((await ctx.db.query("storageTotals").collect()).map((row) => row.bytes)),
+        saved: add((await ctx.db.query("saves").collect()).map((row) => row.size)),
+        players: add((await ctx.db.query("players").collect()).map((row) => row.bytes ?? 0)),
+      };
+    });
+
+  test("all players share one limit, and full is not reported as a rate limit", async () => {
+    vi.stubEnv("MAX_TOTAL_MB", "1");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { t, player, push, load } = setup();
+    const [ada, sam] = [await player(), await player()];
+    expect((await push(ada, text(600))).status).toBe(200);
+    expect((await t.query(api.storage.usage, {})).level).toBe("ok");
+    expect((await push(sam, text(300))).status).toBe(200);
+    expect(await t.query(api.storage.usage, {})).toMatchObject({ limitBytes: 1024 * KIB, percent: 87.9, level: "warning" });
+    expect(warn.mock.calls.flat().join()).toContain("88% of MAX_TOTAL_MB");
+
+    const refused = await push(sam, text(425), 1);
+    expect(refused.status).toBe(507);
+    expect(refused.body).toEqual({ code: "storage_full", message: expect.any(String) });
+    expect(warn.mock.calls.flat().join()).toContain("Clay saves are full");
+    expect((await load(sam)).body).toMatchObject({ revision: 1, json: text(300) });
+
+    // The last byte can be used, and saves that don't grow still go through.
+    expect((await push(sam, text(424), 1)).status).toBe(200);
+    expect((await t.query(api.storage.usage, {})).level).toBe("full");
+    expect((await push(await player(), "1")).status).toBe(507);
+    expect((await push(sam, text(424, "t"), 2)).status).toBe(200);
+    expect((await push(sam, text(100), 3)).status).toBe(200);
+    expect((await push(await player(), text(300))).status).toBe(200);
+    warn.mockRestore();
+  });
+
+  test("deleting saves and players gives the space back", async () => {
+    vi.stubEnv("MAX_TOTAL_MB", "1");
+    const { t, player, push, post } = setup();
+    const [ada, sam] = [await player(), await player()];
+    await push(ada, text(500));
+    await push(sam, text(200));
+    await post("/saves/delete", { key: "save", baseRevision: 1 }, ada);
+    expect((await t.query(api.storage.usage, {})).usedBytes).toBe(200 * KIB);
+    await post("/player/delete", {}, sam);
+    expect((await t.query(api.storage.usage, {})).usedBytes).toBe(0);
+  });
+
+  test("the running totals match the saves after many changes", async () => {
+    vi.useFakeTimers();
+    vi.stubEnv("MAX_TOTAL_MB", "1");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { t, player, push, post } = setup();
+    const tokens = await Promise.all(Array.from({ length: 6 }, player));
+    const revisions = new Map<string, number>();
+    const seen = new Set<number>();
+    for (let i = 0; i < 300; i++) {
+      vi.advanceTimersByTime(2000);
+      const token = tokens[i % tokens.length];
+      const key = `k${Math.floor(i / tokens.length) % 3}`;
+      const id = token + key;
+      const baseRevision = revisions.get(id) ?? 0;
+      const result =
+        i % 11 === 10
+          ? await post("/saves/delete", { key, baseRevision }, token)
+          : await push(token, `${i}` + "r".repeat((i * 7919) % (150 * KIB)), baseRevision, key);
+      seen.add(result.status);
+      if (result.status === 200) revisions.set(id, result.body.revision);
+      const { counted, saved, players } = await totals(t);
+      expect(counted).toBe(saved);
+      expect(players).toBe(saved);
+      expect(counted).toBeLessThanOrEqual(1024 * KIB);
+    }
+    expect([...seen].sort()).toEqual([200, 507]); // The limit was reached along the way
+    warn.mockRestore();
+  });
+
+  test("the limit for each player can be changed, and a bad setting is an error", async () => {
+    vi.stubEnv("MAX_PLAYER_MB", "0.5");
+    const { player, push } = setup();
+    const token = await player();
+    expect((await push(token, text(513))).status).toBe(413);
+    expect((await push(token, text(512))).status).toBe(200);
+    vi.stubEnv("MAX_PLAYER_MB", "0.1");
+    expect((await push(token, text(400), 1)).status).toBe(200); // Shrinking is always allowed
+    vi.stubEnv("MAX_TOTAL_MB", "lots");
+    await expect(push(token, text(300), 2)).rejects.toThrow("MAX_TOTAL_MB must be a number");
+  });
+
+  test("a save the device already has is not sent again", async () => {
+    const { player, push, post } = setup();
+    const token = await player();
+    const loadFrom = (revision: unknown) => post("/saves/load", { key: "save", revision }, token);
+    for (const [revision, json] of [[1, "small"], [2, text(65)]] as const) {
+      await push(token, json, revision - 1);
+      expect((await loadFrom(revision - 1)).body).toMatchObject({ unchanged: false, revision, json });
+      const current = (await loadFrom(revision)).body;
+      expect(current).toMatchObject({ found: true, unchanged: true, revision });
+      expect("json" in current).toBe(false);
+    }
+    expect((await loadFrom("2")).status).toBe(400);
+  });
+});
+
 describe("linking", () => {
   test("a code moves a second device to the same player, once", async () => {
     const { player, push, load, post } = setup();

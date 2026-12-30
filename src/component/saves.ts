@@ -6,9 +6,10 @@ import {
   type MutationCtx,
   type QueryCtx,
 } from "./_generated/server.js";
-import { INLINE_BYTES, MAX_KEYS, MAX_PLAYER_BYTES } from "./constants.js";
+import { INLINE_BYTES, MAX_KEYS } from "./constants.js";
 import { rateLimited, rateLimiter } from "./limits.js";
 import { playerFromToken } from "./players.js";
+import { maxPlayerBytes, reserveStorage } from "./storage.js";
 
 /** What the HTTP layer needs to send a save back to the game. */
 type StoredSave = {
@@ -38,6 +39,19 @@ function findSave(
     .unique();
 }
 
+/** Adds up the rows once, on the first save. After that the player's own row has the totals. */
+async function playerTotals(ctx: MutationCtx, player: Doc<"players">) {
+  if (player.bytes !== undefined && player.keys !== undefined) {
+    return { bytes: player.bytes, keys: player.keys };
+  }
+  // Rows hold at most 64 KiB of save data, so reading them all is safe.
+  const rows = await ctx.db
+    .query("saves")
+    .withIndex("by_player_and_key", (q) => q.eq("playerId", player._id))
+    .take(MAX_KEYS);
+  return { bytes: rows.reduce((total, row) => total + row.size, 0), keys: rows.length };
+}
+
 export const list = internalQuery({
   args: { tokenHash: v.string() },
   handler: async (ctx, { tokenHash }) => {
@@ -61,12 +75,24 @@ export const list = internalQuery({
 });
 
 export const load = internalQuery({
-  args: { tokenHash: v.string(), key: v.string() },
-  handler: async (ctx, { tokenHash, key }) => {
+  args: {
+    tokenHash: v.string(),
+    key: v.string(),
+    // The revision the device already has. If it's current, the save isn't sent again.
+    knownRevision: v.optional(v.number()),
+  },
+  handler: async (ctx, { tokenHash, key, knownRevision }) => {
     const playerId = await playerFromToken(ctx, tokenHash);
     if (playerId === null) return { status: "bad_token" as const };
     const save = await findSave(ctx, playerId, key);
-    return { status: "ok" as const, found: save !== null, save: toStored(save) };
+    const stored = toStored(save);
+    const unchanged = stored.revision === knownRevision;
+    return {
+      status: "ok" as const,
+      found: save !== null,
+      unchanged,
+      save: unchanged ? { ...stored, json: undefined, storageId: undefined } : stored,
+    };
   },
 });
 
@@ -102,20 +128,25 @@ export const push = internalMutation({
       return { status: "conflict" as const, save: toStored(existing) };
     }
 
-    // Rows hold at most 64 KiB of save data, so reading them all is safe.
-    const rows = await ctx.db
-      .query("saves")
-      .withIndex("by_player_and_key", (q) => q.eq("playerId", playerId))
-      .take(MAX_KEYS + 1);
-    if (existing === null && rows.length >= MAX_KEYS) {
+    const player = await ctx.db.get(playerId);
+    if (player === null) return { status: "bad_token" as const };
+    const totals = await playerTotals(ctx, player);
+    if (existing === null && totals.keys >= MAX_KEYS) {
       return { status: "too_large" as const, message: "Too many save keys" };
     }
-    const otherBytes = rows
-      .filter((row) => row._id !== existing?._id)
-      .reduce((total, row) => total + row.size, 0);
-    if (otherBytes + args.size > MAX_PLAYER_BYTES) {
+    // Saves that don't grow always fit, even after a limit has been lowered.
+    const growth = args.size - (existing?.size ?? 0);
+    const bytes = totals.bytes + growth;
+    if (growth > 0 && bytes > maxPlayerBytes()) {
       return { status: "too_large" as const, message: "Player storage is full" };
     }
+    if (!(await reserveStorage(ctx, bytes - (player.bytes ?? 0)))) {
+      return { status: "storage_full" as const };
+    }
+    await ctx.db.patch(playerId, {
+      bytes,
+      keys: totals.keys + (existing === null ? 1 : 0),
+    });
 
     const inline = args.size <= INLINE_BYTES;
     const fields = {
@@ -176,6 +207,11 @@ export const remove = internalMutation({
     });
     if (existing.storageId !== undefined) {
       await ctx.storage.delete(existing.storageId);
+    }
+    const player = await ctx.db.get(playerId);
+    if (player?.bytes !== undefined) {
+      await ctx.db.patch(playerId, { bytes: player.bytes - existing.size });
+      await reserveStorage(ctx, -existing.size);
     }
     return { status: "ok" as const, revision, updatedAt };
   },

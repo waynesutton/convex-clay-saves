@@ -2,7 +2,17 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
 export default defineSchema({
-  players: defineTable({}),
+  players: defineTable({
+    // Running totals of the player's saves. Unset until the first save.
+    bytes: v.optional(v.number()),
+    keys: v.optional(v.number()),
+  }),
+
+  // Bytes of saves held for all players, split into shards. A shard can go below zero.
+  storageTotals: defineTable({
+    shard: v.number(),
+    bytes: v.number(),
+  }).index("by_shard", ["shard"]),
 
   // One row per linked device. Only the hash of a token is ever stored.
   tokens: defineTable({

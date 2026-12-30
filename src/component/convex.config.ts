@@ -7,6 +7,10 @@ const component = defineComponent("claySaves", {
     // Comma-separated leaderboards that game clients may post to.
     // Leave it unset to accept scores only from your own server code.
     CLIENT_BOARDS: v.optional(v.string()),
+    // Megabytes of saves for all players together. 250 if unset.
+    MAX_TOTAL_MB: v.optional(v.string()),
+    // Megabytes of saves for each player. 8 if unset.
+    MAX_PLAYER_MB: v.optional(v.string()),
   },
 });
 component.use(rateLimiter);

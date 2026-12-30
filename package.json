@@ -14,7 +14,7 @@
   "type": "module",
   "scripts": {
     "predev": "npm run build",
-    "dev": "convex dev --typecheck-components",
+    "dev": "npm run build && convex dev --typecheck-components",
     "build": "tsc --project ./tsconfig.build.json",
     "prepare": "npm run build",
     "codegen": "convex codegen --component-dir ./src/component && npm run build",
