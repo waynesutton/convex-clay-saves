@@ -88,7 +88,7 @@ export default app;
 
 Use the `.convex.site` address, not `.convex.cloud`.
 
-Clay adds a `gameId` to this file on your first build. Keep it. Clay uses it to find saves, so with a new one every player starts over, as if on a new device.
+Clay adds a `gameId` to this file on your first build. Keep it. Clay uses it to find saves, so with a new one every player starts over, as if on a new device. For signed packages, Clay also ties saves to the signing key, so keep the same key too. See [Storage](https://docs.clayengine.com/services/storage.html) in the Clay docs.
 
 **3. Save and sync.**
 

@@ -178,7 +178,7 @@ export default app;</code></pre><button type="button" class="copy">Copy</button>
     ]
   }
 }</code></pre><button type="button" class="copy">Copy</button></div>
-<p>Clay adds a <code>gameId</code> to this file on your first build. Keep it. Clay uses it to find saves, so with a new one every player starts over, as if on a new device.</p></li>
+<p>Clay adds a <code>gameId</code> to this file on your first build. Keep it. Clay uses it to find saves, so with a new one every player starts over, as if on a new device. For signed packages, Clay also ties saves to the signing key, so keep the same key too. See <a href="https://docs.clayengine.com/services/storage.html">Storage</a> in the Clay docs.</p></li>
 <li>Describe your save, then set it and sync it.
 <div class="code"><pre tabindex="0"><code>import { Slot, configure, sync } from &quot;./claySaves&quot;;
 
@@ -308,6 +308,7 @@ npx convex run storage:largest</code></pre><button type="button" class="copy">Co
 <p><strong>Added</strong></p>
 <ul>
 <li>The demo game has a Quit button on its title screen.</li>
+<li>The guide says that signed packages also need the same signing key to keep their saves.</li>
 </ul>
 <h3>0.1.1 (29 December 2026)</h3>
 <p>To get the fix, update the package, then copy <a href="https://github.com/waynesutton/convex-clay-saves/blob/main/clay/claySaves.ts"><code>clay/claySaves.ts</code></a> into your game again.</p>
