@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clay cloud saves, a Convex component</title>
+<meta name="description" content="A Convex component that adds online saves, device linking and leaderboards to any Clay Engine game.">
+<link rel="canonical" href="https://waynesutton.github.io/convex-clay-saves/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2012%209%22%20width%3D%2212%22%20height%3D%229%22%20aria-hidden%3D%22true%22%20shape-rendering%3D%22crispEdges%22%3E%3Cpath%20fill%3D%22%23ffd800%22%20d%3D%22M4%200h1v1h-1zM5%200h1v1h-1zM6%200h1v1h-1zM7%200h1v1h-1zM2%201h1v1h-1zM3%201h1v1h-1zM4%201h1v1h-1zM5%201h1v1h-1zM6%201h1v1h-1zM7%201h1v1h-1zM8%201h1v1h-1zM9%201h1v1h-1zM1%202h1v1h-1zM2%202h1v1h-1zM3%202h1v1h-1zM4%202h1v1h-1zM5%202h1v1h-1zM6%202h1v1h-1zM7%202h1v1h-1zM8%202h1v1h-1zM9%202h1v1h-1zM10%202h1v1h-1zM1%203h1v1h-1zM4%203h1v1h-1zM5%203h1v1h-1zM6%203h1v1h-1zM7%203h1v1h-1zM10%203h1v1h-1zM1%204h1v1h-1zM2%204h1v1h-1zM5%204h1v1h-1zM6%204h1v1h-1zM9%204h1v1h-1zM10%204h1v1h-1zM1%205h1v1h-1zM2%205h1v1h-1zM3%205h1v1h-1zM4%205h1v1h-1zM5%205h1v1h-1zM6%205h1v1h-1zM7%205h1v1h-1zM8%205h1v1h-1zM9%205h1v1h-1zM10%205h1v1h-1zM3%206h1v1h-1zM4%206h1v1h-1zM7%206h1v1h-1zM8%206h1v1h-1zM2%207h1v1h-1zM3%207h1v1h-1zM5%207h1v1h-1zM6%207h1v1h-1zM8%207h1v1h-1zM9%207h1v1h-1zM1%208h1v1h-1zM2%208h1v1h-1zM9%208h1v1h-1zM10%208h1v1h-1z%22/%3E%3Cpath%20fill%3D%22%23be0000%22%20d%3D%22M2%203h1v1h-1zM3%203h1v1h-1zM8%203h1v1h-1zM9%203h1v1h-1zM3%204h1v1h-1zM4%204h1v1h-1zM7%204h1v1h-1zM8%204h1v1h-1z%22/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Clay cloud saves, a Convex component">
+<meta property="og:description" content="A Convex component that adds online saves, device linking and leaderboards to any Clay Engine game.">
+<meta property="og:url" content="https://waynesutton.github.io/convex-clay-saves/">
+<meta property="og:image" content="https://waynesutton.github.io/convex-clay-saves/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; object-src 'none'; base-uri 'self'">
+<style>
+@font-face{font-family:Pixelify;font-weight:400 700;font-display:swap;src:url(fonts/pixelify-sans.woff2) format("woff2")}
+@font-face{font-family:Instrument;font-weight:400 700;font-display:swap;src:url(fonts/instrument-sans.woff2) format("woff2")}
+:root{--space:#050b12;--bg:#e9eff4;--panel:#fff;--ink:#0b1722;--body:#2b3a47;--muted:#566776;--soft:#eef3f7;--line:#d3dde5;--link:#0b5cad;--mark:#ffd800;--code:#07121c;--codeink:#d6f5dc}
+@media (prefers-color-scheme:dark){:root{--bg:#050b12;--panel:#0d1924;--ink:#f1f7fb;--body:#c9d6e0;--muted:#94a7b6;--soft:#14232f;--line:#22343f;--link:#7cc0ff;--code:#040a10}}
+*{box-sizing:border-box}
+html{background:var(--bg);scroll-padding-top:24px}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0;color:var(--body);font:16.5px/1.62 Instrument,system-ui,sans-serif}
+a{color:var(--link);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--link);outline-offset:3px}
+.top{background:var(--space);color:#fff;overflow:hidden;position:relative}
+.top::before{content:"";position:absolute;inset:0;background-image:radial-gradient(circle at 12% 30%,#fff 1px,transparent 1.5px),radial-gradient(circle at 34% 72%,#9cc8ff 1px,transparent 1.5px),radial-gradient(circle at 61% 18%,#fff 1px,transparent 1.5px),radial-gradient(circle at 83% 58%,#ffe9a8 1px,transparent 1.5px);background-size:310px 230px,270px 310px,350px 270px,230px 350px}
+.wrap{max-width:1080px;margin:auto;padding:0 24px;position:relative}
+.bar{display:flex;align-items:center;gap:14px;padding-block:20px}
+.bar svg{flex:none}
+.bar a{margin-inline-start:auto;color:#fff;font-weight:600}
+.hero{padding-block:34px 0;display:grid;gap:14px}
+h1{font:600 clamp(42px,8vw,84px)/.98 Pixelify,Instrument,sans-serif;margin:0;color:#fff;text-wrap:balance}
+.hero h1,.hero p{background:var(--space);justify-self:start}
+.hero p{margin:0;max-width:35em;font-size:19px;color:#d3e2ee}
+.hero video{display:block;width:100%;aspect-ratio:16/9;margin-top:22px;background:#000;border:3px solid #24405a;border-bottom:0}
+.layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:44px;margin-top:0;padding-bottom:72px}
+nav{position:sticky;top:0;align-self:start;padding-top:34px;max-height:100vh;overflow:auto}
+nav a{display:block;padding:6px 10px;color:var(--body);text-decoration:none;font-size:15px;border-inline-start:4px solid transparent}
+nav a:hover{color:var(--link)}
+nav a[aria-current]{border-color:var(--mark);color:var(--ink);font-weight:650;background:var(--panel)}
+main{background:var(--panel);padding:14px 44px 44px;min-width:0}
+section{padding-top:34px}
+h2{font:600 32px/1.1 Pixelify,Instrument,sans-serif;color:var(--ink);margin:0 0 6px}
+h3{font-size:18px;line-height:1.3;color:var(--ink);margin:28px 0 0}
+p,ul,ol{margin:12px 0 0;max-width:42em}ul,ol{padding-inline-start:22px}li{padding:4px 0}
+strong{color:var(--ink)}
+code{font:.875em/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);padding:2px 5px;overflow-wrap:anywhere}
+.code{position:relative;margin-top:14px}
+pre{margin:0;background:var(--code);color:var(--codeink);padding:16px 18px;overflow-x:auto}
+pre code{background:none;padding:0;font-size:14px;overflow-wrap:normal}
+.copy{position:absolute;top:8px;right:8px;font:600 13px/1 Instrument,sans-serif;color:var(--codeink);background:#1b3143;border:0;padding:8px 10px;cursor:pointer;opacity:0}
+.code:hover .copy,.copy:focus-visible{opacity:1}
+@media (hover:none){.copy{opacity:1}pre{padding-top:44px}}
+.note{background:var(--soft);border-inline-start:4px solid var(--mark);padding:12px 16px}
+table{width:100%;border-collapse:collapse;margin-top:16px;font-size:15.5px}
+th,td{text-align:start;vertical-align:top;padding:11px 16px 11px 0;border-bottom:1px solid var(--line)}
+th{color:var(--ink)}td:first-child{color:var(--ink);font-weight:600;width:34%}td:first-child code{font-weight:400}
+.flow{margin:16px 0 0;overflow-x:auto}.flow svg{display:block;width:100%;min-width:560px}
+.box rect{fill:var(--soft);stroke:var(--line);stroke-width:2}
+.flow text{text-anchor:middle;font-family:Instrument,sans-serif;fill:var(--ink)}
+.name text{font-weight:650;font-size:16px}.flow .sub,.sub text{font-size:14px;fill:var(--muted)}.flow .sync{font:600 18px Pixelify,sans-serif}
+.wire path{stroke:var(--link);stroke-width:3;fill:none}.tip path{fill:var(--link)}
+footer{color:var(--muted);font-size:14.5px;border-top:1px solid var(--line);margin-top:44px;padding-top:18px}
+@media (max-width:860px){
+.layout{grid-template-columns:minmax(0,1fr);gap:0;padding-inline:0}
+nav{position:static;max-height:none;padding:20px 20px;display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
+nav a{padding:9px 8px}nav a[aria-current]{border-color:transparent;background:none;font-weight:400;color:var(--body)}
+main{padding:4px 20px 36px}
+}
+@media (max-width:600px){
+.hero video{border-inline:0;margin-inline:-24px;width:calc(100% + 48px)}
+thead{display:none}tr{display:block;padding:11px 0;border-bottom:1px solid var(--line)}td{display:block;border:0;padding:0}td:first-child{width:auto}
+table.wide thead{display:table-header-group}table.wide tr{display:table-row}table.wide td{display:table-cell;border-bottom:1px solid var(--line);padding:10px 10px 10px 0}
+}
+@media print{nav,.hero video,.copy{display:none}.layout{display:block}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<div class="bar"><svg viewBox="0 0 12 9" width="36" height="27" aria-hidden="true" shape-rendering="crispEdges"><path fill="#ffd800" d="M4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM7 0h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM1 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM10 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1z"/><path fill="#be0000" d="M2 3h1v1h-1zM3 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1z"/></svg><svg viewBox="0 0 12 9" width="36" height="27" aria-hidden="true" shape-rendering="crispEdges"><path fill="#3df51a" d="M5 0h1v1h-1zM6 0h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM2 7h1v1h-1zM9 7h1v1h-1zM1 8h1v1h-1zM3 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1z"/></svg><svg viewBox="0 0 15 7" width="45" height="21" aria-hidden="true" shape-rendering="crispEdges"><path fill="#3df51a" d="M7 0h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM8 1h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM11 3h1v1h-1zM12 3h1v1h-1zM13 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM12 4h1v1h-1zM13 4h1v1h-1zM14 4h1v1h-1zM0 5h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM11 6h1v1h-1zM12 6h1v1h-1zM13 6h1v1h-1zM14 6h1v1h-1z"/></svg><a href="https://github.com/waynesutton/convex-clay-saves">GitHub</a></div>
+<div class="hero"><h1>Clay cloud saves</h1>
+<p>A Convex component that adds online saves, device linking and leaderboards to any <a href="https://docs.clayengine.com" style="color:#fff">Clay Engine</a> game. Players can play offline, and never have to sign up.</p>
+<video controls muted playsinline preload="metadata" poster="poster.jpg" aria-label="Earth Guard, the demo game, played from the title screen to the ending"><source src="earth-guard.mp4" type="video/mp4"></video></div>
+</div></header>
+<div class="wrap layout">
+<nav aria-label="Contents"><a href="#why">Why use it</a><a href="#why-not">Why not use it</a><a href="#how">How it works</a><a href="#demo">Try the demo</a><a href="#convex">Add it to Convex</a><a href="#game">Add it to your game</a><a href="#results">What sync returns</a><a href="#devices">Link and unlink devices</a><a href="#scores">Leaderboards</a><a href="#server">Use it from your Convex functions</a><a href="#storage">Convex plans and storage</a><a href="#limits">Limits</a><a href="#security">Security and privacy</a><a href="#help">Troubleshooting</a></nav>
+<main>
+<section id="why"><h2>Why use it</h2>
+<p>Clay keeps saves on the device they were made on. Lose the laptop, or sit down at a different one, and the progress isn’t there. Fixing that yourself means building player identity, sync, conflicts and limits before you get back to the game.</p>
+<ul>
+<li><strong>Players never sign up.</strong> A device gets an anonymous player the first time it goes online. A one-time code links a second device.</li>
+<li><strong>It works offline.</strong> Every save goes to local storage first, then syncs when there’s a connection.</li>
+<li><strong>Progress isn’t overwritten.</strong> If two devices both moved on, the player picks which save to keep.</li>
+<li><strong>Leaderboards are included,</strong> with one best score per player.</li>
+<li><strong>The data is yours.</strong> It lives in your own Convex project, with a storage cap so a busy game can’t fill your plan.</li>
+</ul>
+<p>In your game, it’s one file to copy and a few functions to call.</p></section>
+
+<section id="why-not"><h2>Why not use it</h2>
+<p>Skip it if one of these is you.</p>
+<table><thead><tr><th scope="col">If you need</th><th scope="col">Then</th></tr></thead><tbody><tr><td>Saves to follow a player on Steam, and nothing else</td><td>Use Steam Auto-Cloud. It needs no backend. Don’t run both, because the combination is untested.</td></tr><tr><td>Cheat-proof leaderboards</td><td>A modified game can post a false score. You can set a maximum for each board, but real protection means checking scores on your own server.</td></tr><tr><td>Account recovery</td><td>There are no accounts. A player who loses their only linked device loses the online save.</td></tr><tr><td>Live multiplayer</td><td>This syncs saves at checkpoints. It doesn’t share game state between players as they play.</td></tr><tr><td>Saves over 3 MiB</td><td>That’s the limit for one save. You can split a bigger one across up to 32 keys, 8 MiB in total by default.</td></tr><tr><td>No backend at all</td><td>You’ll be running a Convex project. The Free plan is enough to start, but it’s still yours to look after.</td></tr></tbody></table></section>
+
+<section id="how"><h2>How it works</h2>
+<figure class="flow">
+<svg viewBox="0 0 720 190" role="img" aria-label="The game saves to local storage. The helper file syncs local storage with the Convex component. A second device does the same.">
+<g class="box"><rect x="4" y="44" width="150" height="70"/><rect x="194" y="44" width="150" height="70"/><rect x="492" y="24" width="224" height="142"/></g>
+<g class="name"><text x="79" y="76">Your game</text><text x="269" y="76">Local storage</text><text x="604" y="58">Your Convex project</text></g>
+<g class="sub"><text x="79" y="97">save.set()</text><text x="269" y="97">on the device</text><text x="604" y="88">players and devices</text><text x="604" y="112">saves</text><text x="604" y="136">leaderboards</text></g>
+<g class="wire"><path d="M154 79H186"/><path d="M352 79H484"/></g>
+<g class="tip"><path d="M194 79l-10-6v12z"/><path d="M492 79l-10-6v12z"/><path d="M344 79l10-6v12z"/></g>
+<text class="sync" x="418" y="66">sync()</text>
+<text class="sub" x="174" y="150">Always works, online or not</text>
+</svg></figure>
+<ol>
+<li>Your game calls <code>save.set()</code>. The save goes to local storage straight away.</li>
+<li>At a checkpoint, your game calls <code>sync()</code>. The helper sends the save, or fetches a newer one.</li>
+<li>Each save has a revision number. If the cloud moved on since this device last synced, nothing is overwritten and the player chooses.</li>
+</ol>
+<p>The first part is a <a href="https://docs.convex.dev/components/overview">Convex component</a>, with its own tables and functions inside your project. The second is <code>claySaves.ts</code>, the helper file in your game.</p></section>
+
+<section id="demo"><h2>Try the demo</h2>
+<p>Earth Guard is a small arcade shooter with two levels. Your best score and invader count save online. You need Node.js and Clay 0.5.14 or later.</p>
+<ol>
+<li>Get the code. Run everything below from this folder, not from <code>demo</code>.
+<div class="code"><pre tabindex="0"><code>git clone https://github.com/waynesutton/convex-clay-saves.git
+cd convex-clay-saves
+npm install</code></pre><button type="button" class="copy">Copy</button></div></li>
+<li>Start Convex and leave it running. Without a Convex login, it uses a backend on your own machine.
+<div class="code"><pre tabindex="0"><code>npm run dev</code></pre><button type="button" class="copy">Copy</button></div></li>
+<li>Open a second terminal in the same folder. Point the demo at your backend, then play.
+<div class="code"><pre tabindex="0"><code>npm run demo:host
+clay run --project-root demo</code></pre><button type="button" class="copy">Copy</button></div></li>
+</ol>
+<p>Move with A and D or the arrow keys, and hold Space to fire. A gamepad works too. Shoot the red saucer for a power-up.</p>
+<h3>Play as a second device</h3>
+<p>Open a third terminal in the same folder. This gives the game a separate save folder, so it acts like another computer.</p>
+<div class="code"><pre tabindex="0"><code>CLAY_DATA_DIR=/tmp/earth-guard-b clay run --project-root demo</code></pre><button type="button" class="copy">Copy</button></div>
+<p>Choose <strong>Link a device</strong> on both. Show a code on the first and enter it on the second.</p></section>
+
+<section id="convex"><h2>Add it to Convex</h2>
+<p>The package isn’t on npm yet, so build it from the repo first. Run this in the <code>convex-clay-saves</code> folder:</p>
+<div class="code"><pre tabindex="0"><code>npm install
+npm pack</code></pre><button type="button" class="copy">Copy</button></div>
+<p>Then install the file it made, from your own Convex project’s folder. Change the path to match where you cloned the repo.</p>
+<div class="code"><pre tabindex="0"><code>npm install ../convex-clay-saves/convex-clay-saves-0.1.0.tgz</code></pre><button type="button" class="copy">Copy</button></div>
+<p>Add the component in <code>convex/convex.config.ts</code>:</p>
+<div class="code"><pre tabindex="0"><code>import { defineApp } from &quot;convex/server&quot;;
+import claySaves from &quot;convex-clay-saves/convex.config.js&quot;;
+
+const app = defineApp();
+app.use(claySaves, {
+  httpPrefix: &quot;/clay/&quot;,
+  env: { CLIENT_BOARDS: &quot;my-board:50000&quot; },
+});
+export default app;</code></pre><button type="button" class="copy">Copy</button></div>
+<p>Run <code>npx convex dev</code> to deploy it to your dev project.</p>
+<h3>Settings</h3>
+<table><thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead><tbody><tr><td><code>CLIENT_BOARDS</code></td><td>Leaderboards that games may post to, separated by commas. The number after the colon is the highest score you’d believe. Leave this setting out to refuse scores from games.</td></tr><tr><td><code>MAX_TOTAL_MB</code></td><td>Space for every player’s saves together. 250 by default.</td></tr><tr><td><code>MAX_PLAYER_MB</code></td><td>Space for each player. 8 by default. Lower it to what your game needs.</td></tr></tbody></table></section>
+
+<section id="game"><h2>Add it to your game</h2>
+<ol>
+<li>Copy <a href="https://github.com/waynesutton/convex-clay-saves/blob/main/clay/claySaves.ts"><code>clay/claySaves.ts</code></a> into your Clay project.</li>
+<li>Allow your Convex address in <code>clay.json</code>. Use the one ending in <code>.convex.site</code>, not <code>.convex.cloud</code>.
+<div class="code"><pre tabindex="0"><code>{
+  &quot;title&quot;: &quot;My Game&quot;,
+  &quot;network&quot;: {
+    &quot;httpHosts&quot;: [
+      { &quot;host&quot;: &quot;happy-animal-123.convex.site&quot;, &quot;ports&quot;: [443] }
+    ]
+  }
+}</code></pre><button type="button" class="copy">Copy</button></div></li>
+<li>Describe your save, then set it and sync it.
+<div class="code"><pre tabindex="0"><code>import { Slot, configure, sync } from &quot;./claySaves&quot;;
+
+interface Save { coins: number; level: number; }
+
+configure({ url: &quot;https://happy-animal-123.convex.site/clay&quot; });
+
+const save = new Slot&lt;Save&gt;({
+    key: &quot;save&quot;,
+    fallback: () =&gt; ({ coins: 0, level: 1 }),
+    read: (json) =&gt; JSON.parse&lt;Save&gt;(json),
+    write: (value) =&gt; JSON.stringify(value),
+});
+
+save.set({ coins: 10, level: 2 });
+sync(&quot;save&quot;).then((result) =&gt; console.log(result.status));</code></pre><button type="button" class="copy">Copy</button></div></li>
+</ol>
+<p class="note">Sync at launch and at checkpoints, such as the end of a level. Don’t sync on a short timer, and don’t rely on a sync as the game closes.</p></section>
+
+<section id="results"><h2>What sync returns</h2><table><thead><tr><th scope="col">Status</th><th scope="col">What it means</th></tr></thead><tbody><tr><td><code>synced</code></td><td>This device and the cloud match.</td></tr><tr><td><code>pulled</code></td><td>A newer cloud save replaced the local one. Read it again with <code>save.get()</code>.</td></tr><tr><td><code>conflict</code></td><td>Both changed. Ask the player to choose.</td></tr><tr><td><code>offline</code></td><td>No connection. The save is safe on this device.</td></tr><tr><td><code>busy</code></td><td>A sync is running, or the save changed during it. Sync again.</td></tr><tr><td><code>rate-limited</code></td><td>Too many requests. Try again later.</td></tr><tr><td><code>full</code></td><td>No cloud space left for this save. It’s only on this device, so tell the player.</td></tr><tr><td><code>error</code></td><td>Something else. See <code>result.message</code>.</td></tr></tbody></table>
+<h3>Let the player settle a conflict</h3>
+<p>Show both saves with details a player would recognize, such as level and coins. Then keep the one they pick and sync again.</p>
+<div class="code"><pre tabindex="0"><code>if (save.hasConflict()) {
+    const here = save.get();
+    const cloud = save.getCloudCopy();
+    console.log(&quot;This device: level &quot; + here.level + &quot;. Cloud: level &quot; + cloud.level);
+
+    // After the player picks, keep &quot;local&quot; or &quot;cloud&quot;.
+    resolve(&quot;save&quot;, &quot;cloud&quot;);
+    sync(&quot;save&quot;);
+}</code></pre><button type="button" class="copy">Copy</button></div></section>
+
+<section id="devices"><h2>Link and unlink devices</h2>
+<p>One device shows a code and the other enters it. The code works once and lasts 10 minutes. Link up to 10 devices. An eleventh signs out the oldest.</p>
+<div class="code"><pre tabindex="0"><code>// On the first device
+const link = await createLinkCode();
+if (link.status === &quot;ok&quot;) console.log(link.code);
+
+// On the second device, with the code the player typed
+const joined = await redeemLinkCode(typed);
+if (joined.status === &quot;ok&quot;) await sync(&quot;save&quot;);</code></pre><button type="button" class="copy">Copy</button></div>
+<h3>If a device is lost or sold</h3>
+<p>Call this from a device the player still has. It signs out all the others and cancels any waiting code.</p>
+<div class="code"><pre tabindex="0"><code>const result = await unlinkOtherDevices();
+console.log(result.unlinked + &quot; devices signed out&quot;);</code></pre><button type="button" class="copy">Copy</button></div>
+<p>Whoever holds the lost device can do the same, so offer it somewhere easy to find.</p></section>
+
+<section id="scores"><h2>Leaderboards</h2>
+<p>Add the board to <code>CLIENT_BOARDS</code> first. Each player keeps their best score.</p>
+<div class="code"><pre tabindex="0"><code>await submitScore(&quot;my-board&quot;, &quot;Ada&quot;, 1200);
+
+const top = await topScores(&quot;my-board&quot;, 10);
+for (const entry of top.entries) {
+    console.log(entry.name, entry.score, entry.you ? &quot;(you)&quot; : &quot;&quot;);
+}</code></pre><button type="button" class="copy">Copy</button></div>
+<p>Names can be 1 to 24 characters. Hidden and text-reversing characters are refused, but there’s no word filter.</p></section>
+
+<section id="server"><h2>Use it from your Convex functions</h2>
+<p>Your own server code can read leaderboards, post trusted scores and look after players.</p>
+<div class="code"><pre tabindex="0"><code>import { ClaySaves } from &quot;convex-clay-saves&quot;;
+import { query } from &quot;./_generated/server&quot;;
+import { components } from &quot;./_generated/api&quot;;
+
+const claySaves = new ClaySaves(components.claySaves);
+
+export const leaderboard = query({
+  args: {},
+  handler: async (ctx) =&gt; {
+    const rows = await claySaves.topScores(ctx, &quot;my-board&quot;, 10);
+    return rows.map(({ name, score }) =&gt; ({ name, score }));
+  },
+});</code></pre><button type="button" class="copy">Copy</button></div>
+<table><thead><tr><th scope="col">Function</th><th scope="col">What it does</th></tr></thead><tbody><tr><td><code>getPlayerId</code></td><td>Turns a player’s token into their ID. Call it from an action.</td></tr><tr><td><code>submitScore</code></td><td>Posts to any board, ignoring <code>CLIENT_BOARDS</code>.</td></tr><tr><td><code>topScores</code></td><td>Reads a board. Works in a live query.</td></tr><tr><td><code>removeScore</code></td><td>Takes a score down.</td></tr><tr><td><code>storageUsage</code></td><td>Shows how full the shared space is.</td></tr><tr><td><code>largestPlayers</code></td><td>Lists who holds the most save data.</td></tr><tr><td><code>deletePlayer</code></td><td>Deletes a player and everything they saved.</td></tr></tbody></table>
+<p class="note">These trust whoever calls them. Check permissions first, or keep them in internal functions.</p></section>
+
+<section id="storage"><h2>Convex plans and storage</h2>
+<p>Every project in a Convex team shares the plan’s allowance. Saves are capped at 250 MB by default, which is half of the Free plan’s database space.</p>
+<table class="wide"><thead><tr><th scope="col">Included, per team</th><th scope="col">Free and Starter</th><th scope="col">Pro</th></tr></thead><tbody><tr><td>Database storage</td><td>0.5 GB</td><td>50 GB</td></tr><tr><td>File storage</td><td>1 GB</td><td>100 GB</td></tr><tr><td>Function calls a month</td><td>1 million</td><td>25 million</td></tr><tr><td>Database I/O a month</td><td>1 GB</td><td>50 GB</td></tr><tr><td>Data egress a month</td><td>1 GB</td><td>50 GB</td></tr></tbody></table>
+<p>Checked on 29 December 2026. See <a href="https://docs.convex.dev/production/state/limits">Convex limits</a> for current numbers. Past these, Free can stop accepting writes, while Starter and Pro charge for the extra.</p>
+<h3>When space runs low</h3>
+<p>Your Convex logs get a warning from about 80%. The last 10% is kept for players with small saves. When it’s full, saves that need more space return <code>full</code> and stay on the device. Loading still works.</p>
+<p>The example project has commands to check. Run them from the <code>convex-clay-saves</code> folder:</p>
+<div class="code"><pre tabindex="0"><code>npx convex run storage:usage
+npx convex run storage:largest</code></pre><button type="button" class="copy">Copy</button></div>
+<p>Each sync uses 2 function calls, so 1 million calls is about 500,000 syncs. The cap doesn’t cover calls or bandwidth. Set <a href="https://docs.convex.dev/production/usage-limits">usage limits</a> for those.</p></section>
+
+<section id="limits"><h2>Limits</h2><table><thead><tr><th scope="col">Limit</th><th scope="col">Value</th></tr></thead><tbody><tr><td>One save</td><td>3 MiB</td></tr><tr><td>Save keys per player</td><td>32, including deleted ones</td></tr><tr><td>Space per player</td><td>8 MiB, or <code>MAX_PLAYER_MB</code></td></tr><tr><td>Space for all players</td><td>250 MiB, or <code>MAX_TOTAL_MB</code></td></tr><tr><td>Linked devices</td><td>10</td></tr><tr><td>Writes per player</td><td>30 saves and 10 scores a minute</td></tr><tr><td>New players</td><td>60 an hour from one connection, 300 a minute in total</td></tr><tr><td>Link code attempts</td><td>5 per player and 20 per connection, every 10 minutes</td></tr><tr><td>Save data moved</td><td>50 MiB an hour from one connection. Saves up to 4 KiB don’t count.</td></tr><tr><td>New space taken</td><td>25 MiB a day from one connection. Saving over the same space is free.</td></tr></tbody></table><p>Players behind one router share a connection. For a school or an event, raise those limits in <code>src/component/constants.ts</code>.</p></section>
+
+<section id="security"><h2>Security and privacy</h2>
+<ul>
+<li>Players are anonymous. The component stores no email addresses or passwords.</li>
+<li>The component stores only a hash of each player’s token, link code and internet address.</li>
+<li>On the device, the token is plain text in Clay’s save folder. Anyone with that folder can use the save.</li>
+<li>Names and scores on a leaderboard are visible to other players.</li>
+<li><code>deletePlayer()</code> in the helper removes everything the player stored online. The save on their device stays.</li>
+</ul>
+<p>Before a public launch, lower <code>MAX_PLAYER_MB</code>, set a maximum score for each board, and turn on Convex usage limits.</p>
+<p>Found a problem? <a href="https://github.com/waynesutton/convex-clay-saves/security/advisories/new">Report it privately</a>.</p></section>
+
+<section id="help"><h2>Troubleshooting</h2><table><thead><tr><th scope="col">What you see</th><th scope="col">What to do</th></tr></thead><tbody><tr><td>A message naming <code>network.httpHosts</code></td><td>The address in <code>configure()</code> isn’t in <code>clay.json</code>. The host and port must both match.</td></tr><tr><td><code>offline</code> while you’re online</td><td>Check that <code>npx convex dev</code> is running if you use a local backend, and that the address ends in <code>.convex.site/clay</code>.</td></tr><tr><td>“Unknown player token”</td><td>This device was unlinked, or its player was deleted. Link it again, or call <code>startNewPlayer()</code>.</td></tr><tr><td>“This board does not accept scores from games”</td><td>Add the board to <code>CLIENT_BOARDS</code> and deploy again.</td></tr><tr><td>“That score is too high for this board”</td><td>Raise the number after the board’s name in <code>CLIENT_BOARDS</code>.</td></tr><tr><td>“internal compiler error” from Clay</td><td>Clay 0.5.14 fails on async functions that use a React state setter. Move the async work to its own file, as <a href="https://github.com/waynesutton/convex-clay-saves/blob/main/demo/src/ui/requests.ts"><code>requests.ts</code></a> does.</td></tr></tbody></table><p>Still stuck? <a href="https://github.com/waynesutton/convex-clay-saves/issues">Open an issue</a>.</p></section>
+
+<footer>Version 0.1.0, Apache 2.0 license. Made by <a href="https://github.com/waynesutton">Wayne Sutton</a>.</footer>
+</main></div>
+<script>
+// Copy buttons
+for (const button of document.querySelectorAll(".copy")) {
+  button.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(button.previousElementSibling.textContent); button.textContent = "Copied"; }
+    catch { button.textContent = "Press Ctrl or Cmd C"; getSelection().selectAllChildren(button.previousElementSibling); }
+    setTimeout(() => { button.textContent = "Copy"; }, 1600);
+  });
+}
+// Marks the section you're reading in the contents
+const links = new Map([...document.querySelectorAll("nav a")].map((link) => [link.hash.slice(1), link]));
+const sections = [...document.querySelectorAll("main section")];
+function mark() {
+  let current = sections[0];
+  for (const section of sections) if (section.getBoundingClientRect().top < 140) current = section;
+  if (innerHeight + scrollY >= document.body.scrollHeight - 4) current = sections[sections.length - 1];
+  for (const [id, link] of links) id === current.id ? link.setAttribute("aria-current", "true") : link.removeAttribute("aria-current");
+}
+addEventListener("scroll", mark, { passive: true });
+mark();
+</script>
+</body>
+</html>

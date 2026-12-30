@@ -1,6 +1,6 @@
 # Start here
 
-This is a working v1 of Clay cloud saves on Convex: the component, the Clay helper and the Orb Run demo.
+This is a working v1 of Clay cloud saves on Convex: the component, the Clay helper and the Earth Guard demo, a small Space Invaders style game with two levels.
 
 ## Prompt for Threadbear
 
@@ -17,14 +17,14 @@ Use the current Convex and Clay docs over memory. Ask me before publishing to np
 
 ## Tested
 
-On 28 December 2026 with Clay 0.5.14 and Convex 1.52, on a Mac against a local Convex backend. The storage limit was added and tested on 29 December, with Clay 0.6.1 against a cloud dev deployment.
+On 28 December 2026 with Clay 0.5.14 and Convex 1.52, on a Mac against a local Convex backend. The storage limit was added and tested on 29 December, with Clay 0.6.1 against a cloud dev deployment. So were Earth Guard and the limits for each connection, which came out of a security review the same day.
 
-- 25 backend tests: player isolation, conflicts, lost replies, 64 KiB cutoff, file cleanup, limits, shared storage, link codes, scores and player deletion
+- 33 backend tests: player isolation, conflicts, lost replies, 64 KiB cutoff, file cleanup, limits for players and connections, shared storage, link codes, scores and player deletion
 - 60 players joining, then saving, at the same moment
 - The helper inside Clay: offline play, conflicts both ways, saving during a sync, 200 KB saves, linking and deletion
-- A macOS desktop build of Orb Run: launches, registers a player and reaches the backend
+- A macOS desktop build of the first demo, Orb Run, which Earth Guard replaced: launches, registers a player and reaches the backend
 - The packed component in a new Convex project: installs, saves and loads
-- Orb Run as two devices: play, post a score, link, play offline, get a conflict, choose a save
+- Earth Guard as two devices: play, post a score, link, play offline, get a conflict, choose a save
 
 ## Left to do
 
@@ -32,7 +32,7 @@ On 28 December 2026 with Clay 0.5.14 and Convex 1.52, on a Mac against a local C
 - [ ] Play a full round in a desktop build, then try Windows, Linux and mobile
 - [ ] Ask the Clay team whether games sent with `clay publish` keep `network.httpHosts` access
 - [ ] Check that the rate limits in `src/component/constants.ts` suit a real launch
-- [ ] Confirm the npm package name and license owner, then remove `"private": true` before publishing
+- [ ] Publish to npm, then replace the `npm pack` steps in `README.md` and `docs/index.html` with `npm install convex-clay-saves`
 
 ## Changes from the brief
 
@@ -40,6 +40,10 @@ On 28 December 2026 with Clay 0.5.14 and Convex 1.52, on a Mac against a local C
 - The package also exports `ClaySaves`, for trusted server code. Its `getPlayerId` turns a player's token into an ID, which trusted score posting needs.
 - Equal saves on two devices count as synced, not as a conflict.
 - All saves in a game share a storage limit, 250 MB by default. A full game reports `full`, and `storageUsage` shows how much is used.
+- New players, link attempts and save data also have limits for each connection, so one person can't use up everyone's share.
+- The demo is Earth Guard. The brief's Orb Run was replaced on 29 December 2026.
+- `unlinkOtherDevices()` signs out a lost device. `largestPlayers` finds who is using the space. A board can have a highest believable score.
+- The docs site is `docs/index.html`, served by GitHub Pages from `main`.
 - A device that already has the current save no longer downloads it again.
 
 ## Working on the component

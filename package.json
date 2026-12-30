@@ -1,13 +1,14 @@
 {
   "name": "convex-clay-saves",
-  "description": "Online saves, device linking and leaderboards for Clay Engine games, as a Convex component.",
+  "description": "A Convex component that adds online saves, device linking and leaderboards to any Clay Engine game.",
   "version": "0.1.0",
-  "private": true,
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/waynesutton/convex-clay-saves.git"
   },
+  "homepage": "https://waynesutton.github.io/convex-clay-saves/",
+  "bugs": "https://github.com/waynesutton/convex-clay-saves/issues",
   "keywords": [
     "convex",
     "component",
@@ -21,6 +22,7 @@
     "dev": "npm run build && convex dev --typecheck-components",
     "build": "tsc --project ./tsconfig.build.json",
     "prepare": "npm run build",
+    "prepublishOnly": "npm run check",
     "codegen": "convex codegen --component-dir ./src/component && npm run build",
     "typecheck": "tsc --noEmit && tsc -p example/convex",
     "test": "vitest run",
@@ -33,6 +35,7 @@
   "files": [
     "dist",
     "src",
+    "!src/**/*.test.ts",
     "clay"
   ],
   "exports": {
