@@ -1,7 +1,7 @@
 // Clay 0.5.14 can't compile async functions that capture React state setters,
 // so request state lives in a store and the async work lives here.
 import { create } from "zustand";
-import { createLinkCode, redeemLinkCode, submitScore, topScores, type ActionStatus, type ScoreEntry } from "../cloud/claySaves";
+import { createLinkCode, redeemLinkCode, submitScore, topScores, unlinkOtherDevices, type ActionStatus, type ScoreEntry } from "../cloud/claySaves";
 import { BOARD } from "../cloud/config";
 import { save, store, syncNow } from "../cloud/save";
 import { go } from "../game/state";
@@ -26,7 +26,7 @@ export async function postBest(typed: string): Promise<void> {
     }
     useRequests.setState({ working: true, message: "" });
     const current = save.get();
-    if (current.name !== name) store({ coins: current.coins, best: current.best, name: name });
+    if (current.name !== name) store({ stopped: current.stopped, best: current.best, name: name });
     const result = await submitScore(BOARD, name, current.best);
     finish(result.status, result.message);
     syncNow();
@@ -56,6 +56,20 @@ export async function enterCode(typed: string): Promise<void> {
     if (result.status !== "ok") return;
     await syncNow();
     go("title");
+}
+
+/** For a lost or sold device. It also cancels any code still showing. */
+export async function unlinkOthers(): Promise<void> {
+    useRequests.setState({ working: true, message: "" });
+    const result = await unlinkOtherDevices();
+    finish(result.status, result.message);
+    if (result.status !== "ok") return;
+    const count = result.unlinked;
+    useRequests.setState({
+        code: "",
+        expires: "",
+        message: count === 0 ? "No other devices are linked" : "Unlinked " + count + (count === 1 ? " device" : " devices"),
+    });
 }
 
 export async function loadScores(): Promise<void> {

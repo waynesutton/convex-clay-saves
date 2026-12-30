@@ -1,6 +1,6 @@
 import { time } from "clay";
 import { syncNow, useCloud } from "./src/cloud/save";
-import "./src/game/arena";
+import "./src/game/battle";
 import "./src/ui/App";
 
 const RETRY_SECONDS = 15;

@@ -3,6 +3,7 @@ import { storage } from "clay";
 import { expect, type Page } from "clay/test";
 import {
     Slot, configure, createLinkCode, deletePlayer, redeemLinkCode, resolve, submitScore, sync, topScores,
+    unlinkOtherDevices,
 } from "../src/cloud/claySaves";
 import { BOARD, CLOUD_URL } from "../src/cloud/config";
 
@@ -119,6 +120,11 @@ export default async function test(page: Page): Promise<void> {
     resolve("save", "cloud");
     expect((await sync("save")).status).toBe("synced");
     expect((await createLinkCode()).code.length).toBe(8);
+
+    // Unlinking the others leaves this device as the only one.
+    expect((await unlinkOtherDevices()).unlinked).toBe(1);
+    expect((await other("/saves/list", "{}", host)).includes("bad_token")).toBe(true);
+    expect((await sync("save")).status).toBe("synced");
 
     // Deleting the player keeps the local save. A later sync starts over.
     const old = myToken();

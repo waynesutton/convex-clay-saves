@@ -3,10 +3,10 @@ import "./app.css";
 import { mount } from "clay/ui";
 import { useEffect, useState } from "react";
 import { resolve } from "../cloud/claySaves";
-import { save, syncNow, useCloud } from "../cloud/save";
-import { startRound } from "../game/arena";
-import { go, useGame, type Screen } from "../game/state";
-import { clearRequests, enterCode, loadScores, postBest, showCode, useRequests } from "./requests";
+import { SAVE_KEY, save, syncNow, useCloud } from "../cloud/save";
+import { startRound } from "../game/battle";
+import { LEVELS, go, useGame, type Screen } from "../game/state";
+import { clearRequests, enterCode, loadScores, postBest, showCode, unlinkOthers, useRequests } from "./requests";
 
 function open(screen: Screen): void {
     clearRequests();
@@ -30,48 +30,87 @@ function Status() {
     );
 }
 
-function Title() {
+/** 12345 becomes 12,345. */
+function grouped(value: number): string {
+    const digits = String(value);
+    let text = "";
+    for (let i = 0; i < digits.length; i++) {
+        if (i > 0 && (digits.length - i) % 3 === 0) text += ",";
+        text += digits.charAt(i);
+    }
+    return text;
+}
+
+function Totals() {
     const data = useCloud((state) => state.data);
     return (
-        <div className="screen">
-            <h1>Orb Run</h1>
-            <div className="totals">
-                <span className="coin" />
-                <span id="coins">{data.coins}</span>
-                <span className="muted">Best {data.best}</span>
-            </div>
-            <button className="primary" onClick={() => startRound()}>Play</button>
-            <button onClick={() => open("scores")}>Leaderboard</button>
-            <button onClick={() => open("link")}>Link a device</button>
+        <div className="totals">
+            <span>Best <strong>{grouped(data.best)}</strong></span>
+            <span>Invaders stopped <strong id="stopped">{grouped(data.stopped)}</strong></span>
         </div>
     );
 }
 
-function Hud() {
-    const orbs = useGame((state) => state.orbs);
-    const timeLeft = useGame((state) => state.timeLeft);
+function Title() {
     return (
-        <div className="hud">
-            <span className="time">{timeLeft}</span>
-            <span className="coin" />
-            <span>{orbs}</span>
+        <div className="title">
+            <Totals />
+            <button className="primary" onClick={() => startRound()}>Play</button>
+            <div className="row">
+                <button onClick={() => open("scores")}>Leaderboard</button>
+                <button onClick={() => open("link")}>Link a device</button>
+            </div>
+        </div>
+    );
+}
+
+function Ship() {
+    return (
+        <svg className="ship" viewBox="0 0 15 7">
+            <path d="M7 0h1v1h1v2h5v1h1v3H0V4h1V3h5V1h1z" fill="#3df51a" />
+        </svg>
+    );
+}
+
+function Hud() {
+    const score = useGame((state) => state.score);
+    const lives = useGame((state) => state.lives);
+    const level = useGame((state) => state.level);
+    const multiplier = useGame((state) => state.multiplier);
+    const power = useGame((state) => state.power);
+    const banner = useGame((state) => state.banner);
+    const ships: number[] = [];
+    for (let i = 0; i < lives; i++) ships.push(i);
+    return (
+        <div>
+            <div className="hud left">
+                <span id="score">{grouped(score)}</span>
+                {multiplier > 1 && <span key={multiplier} className="multiplier">x{multiplier}</span>}
+                {power !== "" && <span className={"power " + power}>{power}</span>}
+            </div>
+            <div className="hud right">
+                <span className="level">Level {level}/{LEVELS}</span>
+                {ships.map((ship) => <Ship key={ship} />)}
+            </div>
+            {banner !== "" && <div key={banner} className="banner">{banner}</div>}
         </div>
     );
 }
 
 function RoundOver() {
-    const orbs = useGame((state) => state.orbs);
+    const score = useGame((state) => state.score);
+    const level = useGame((state) => state.level);
+    const won = useGame((state) => state.won);
     const data = useCloud((state) => state.data);
     const working = useRequests((state) => state.working);
     const [name, setName] = useState(data.name);
+    const record = score > 0 && score >= data.best;
     return (
         <div className="screen">
-            <h1>+{orbs}</h1>
-            <div className="totals">
-                <span className="coin" />
-                <span id="coins">{data.coins}</span>
-                <span className="muted">Best {data.best}</span>
-            </div>
+            <span className={won ? "won" : "muted"}>{won ? "You saved Earth" : "Level " + level + "/" + LEVELS}</span>
+            {record && <span className="record">New best</span>}
+            <h1>{grouped(score)}</h1>
+            <Totals />
             <div className="row">
                 <input id="name" value={name} maxLength={24} placeholder="Name" onChange={(event) => setName(event.target.value)} />
                 <button disabled={working} onClick={() => { postBest(name); }}>Post best</button>
@@ -99,6 +138,7 @@ function LinkDevice() {
                 <button id="link" disabled={working} onClick={() => { enterCode(typed); }}>Link</button>
             </div>
             <Message />
+            <button id="unlink" disabled={working} onClick={() => { unlinkOthers(); }}>Unlink other devices</button>
             <button onClick={() => open("title")}>Back</button>
         </div>
     );
@@ -116,7 +156,7 @@ function Scores() {
                     <div key={index} className={entry.you ? "score you" : "score"}>
                         <span className="rank">{index + 1}</span>
                         <span className="name">{entry.name}</span>
-                        <span>{entry.score}</span>
+                        <span>{grouped(entry.score)}</span>
                     </div>
                 ))}
             </div>
@@ -129,7 +169,7 @@ function Conflict() {
     const local = save.get();
     const cloud = save.getCloudCopy();
     function choose(keep: "local" | "cloud"): void {
-        resolve("save", keep);
+        resolve(SAVE_KEY, keep);
         syncNow();
     }
     return (
@@ -138,14 +178,14 @@ function Conflict() {
             <div className="choices">
                 <div className="choice">
                     <span className="muted">This device</span>
-                    <strong>{local.coins} coins</strong>
-                    <span>Best {local.best}</span>
+                    <strong>{grouped(local.stopped)} stopped</strong>
+                    <span>Best {grouped(local.best)}</span>
                     <button onClick={() => choose("local")}>Keep this device</button>
                 </div>
                 <div className="choice">
                     <span className="muted">Cloud</span>
-                    <strong>{cloud.coins} coins</strong>
-                    <span>Best {cloud.best}</span>
+                    <strong>{grouped(cloud.stopped)} stopped</strong>
+                    <span>Best {grouped(cloud.best)}</span>
                     <button onClick={() => choose("cloud")}>Keep cloud save</button>
                 </div>
             </div>

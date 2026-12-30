@@ -6,10 +6,12 @@ import { internalMutation, query } from "./_generated/server.js";
 const claySaves = new ClaySaves(components.claySaves);
 
 /** A live leaderboard you could show on a website. Player IDs stay private. */
-export const orbRun = query({
+// sec-check: public
+export const earthGuard = query({
   args: {},
+  returns: v.array(v.object({ name: v.string(), score: v.number() })),
   handler: async (ctx) => {
-    const rows = await claySaves.topScores(ctx, "orb-run", 10);
+    const rows = await claySaves.topScores(ctx, "earth-guard", 10);
     return rows.map(({ name, score }) => ({ name, score }));
   },
 });
@@ -18,5 +20,5 @@ export const orbRun = query({
 export const removeScore = internalMutation({
   args: { playerId: v.string() },
   handler: (ctx, { playerId }) =>
-    claySaves.removeScore(ctx, "orb-run", playerId),
+    claySaves.removeScore(ctx, "earth-guard", playerId),
 });

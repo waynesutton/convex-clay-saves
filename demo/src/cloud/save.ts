@@ -2,13 +2,15 @@ import { create } from "zustand";
 import { Slot, configure, sync, type SyncResult } from "./claySaves";
 import { CLOUD_URL } from "./config";
 
-export interface Save { coins: number; best: number; name: string; }
+/** stopped is every invader shot down, over all rounds. */
+export interface Save { stopped: number; best: number; name: string; }
+export const SAVE_KEY = "earth-guard";
 
 configure({ url: CLOUD_URL });
 
 export const save = new Slot<Save>({
-    key: "save",
-    fallback: () => ({ coins: 0, best: 0, name: "" }),
+    key: SAVE_KEY,
+    fallback: () => ({ stopped: 0, best: 0, name: "" }),
     read: (json) => JSON.parse<Save>(json),
     write: (value) => JSON.stringify(value),
 });
@@ -53,9 +55,9 @@ function showResult(result: SyncResult): void {
 
 export async function syncNow(): Promise<void> {
     show("Syncing", false);
-    let result = await sync("save");
+    let result = await sync(SAVE_KEY);
     // Busy means the save changed while the request was running.
-    if (result.status === "busy") result = await sync("save");
+    if (result.status === "busy") result = await sync(SAVE_KEY);
     showResult(result);
 }
 

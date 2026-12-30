@@ -8,11 +8,13 @@ import { ONLINE, playRound } from "./play";
 export default async function test(page: Page): Promise<void> {
     await expect(page.getByText("Saved online")).toBeVisible(ONLINE);
     await page.screenshot({ path: "title.png" });
-    await playRound(page, 35);
+    await playRound(page, 10);
+    // A second round keeps this save well ahead of the other device's, so they always conflict.
+    if (process.argv.slice(2).includes("again")) await playRound(page, 30);
     await expect(page.getByText("Saved online")).toBeVisible(ONLINE);
     await page.screenshot({ path: "over.png" });
     if (process.argv.slice(2).includes("again")) {
-        console.log("COINS " + save.get().coins);
+        console.log("STOPPED " + save.get().stopped);
         return;
     }
     await page.locator("#name").click();
@@ -27,5 +29,5 @@ export default async function test(page: Page): Promise<void> {
     await page.screenshot({ path: "code.png" });
     const code = document.querySelector("#code");
     console.log("CODE " + (code === undefined ? "" : code.textContent));
-    console.log("COINS " + save.get().coins);
+    console.log("STOPPED " + save.get().stopped);
 }

@@ -16,7 +16,7 @@ if (url.hostname.endsWith(".convex.cloud")) {
 const port = Number(url.port) || (url.protocol === "https:" ? 443 : 80);
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const work = mkdtempSync(join(tmpdir(), "orb-run-"));
+const work = mkdtempSync(join(tmpdir(), "earth-guard-"));
 const demo = join(work, "demo");
 const shots = join(root, "demo/.agents/test");
 cpSync(join(root, "demo"), demo, { recursive: true, filter: (path) => !/[\\/](\.agents|dist)$/.test(path) });
@@ -30,7 +30,7 @@ config.network.httpHosts =
 writeFileSync(join(demo, "clay.json"), JSON.stringify(config));
 writeFileSync(
   join(demo, "src/cloud/config.ts"),
-  `export const CLOUD_URL = "${url.origin}/clay";\nexport const BOARD = "orb-run";\n`,
+  `export const CLOUD_URL = "${url.origin}/clay";\nexport const BOARD = "earth-guard";\n`,
 );
 
 function run(name, device, args = []) {
@@ -53,9 +53,10 @@ function run(name, device, args = []) {
 }
 
 run("helper", "helper");
+run("win", "win");
 const first = run("device-a", "a");
-const offline = run("device-b", "b", [first("CODE"), first("COINS")]);
+const offline = run("device-b", "b", [first("CODE"), first("STOPPED")]);
 const again = run("device-a", "a", ["again"]);
-run("device-b-conflict", "b", [offline("COINS"), again("COINS")]);
+run("device-b-conflict", "b", [offline("STOPPED"), again("STOPPED")]);
 rmSync(work, { recursive: true, force: true });
 console.log("All Clay tests passed. Screenshots are in demo/.agents/test.");
