@@ -55,6 +55,14 @@ export class ClaySaves {
     return ctx.runQuery(this.component.storage.usage, {});
   }
 
+  /** Who holds the most save data, largest first. Use it with deletePlayer if the space fills up. */
+  largestPlayers(
+    ctx: RunQueryCtx,
+    limit = 10,
+  ): Promise<{ playerId: string; bytes: number; createdAt: number }[]> {
+    return ctx.runQuery(this.component.players.largest, { limit });
+  }
+
   /** Deletes the player's saves, files, scores, devices and codes. */
   deletePlayer(ctx: RunMutationCtx, playerId: string): Promise<boolean> {
     return ctx.runMutation(this.component.players.remove, { playerId });

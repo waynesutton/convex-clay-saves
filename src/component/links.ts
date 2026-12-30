@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internalMutation } from "./_generated/server.js";
 import { LINK_CODE_TTL, MAX_DEVICES } from "./constants.js";
-import { rateLimited, rateLimiter } from "./limits.js";
+import { limitConnection, rateLimited, rateLimiter } from "./limits.js";
 import { playerFromToken } from "./players.js";
 
 export const create = internalMutation({
@@ -35,6 +35,8 @@ export const redeem = internalMutation({
     // Results are returned, not thrown, so failed guesses still count.
     const limit = await rateLimiter.limit(ctx, "redeemLink", { key: callerId });
     if (!limit.ok) return rateLimited(limit.retryAfter);
+    const refused = await limitConnection(ctx, "redeemPerConnection");
+    if (refused !== null) return refused;
     const total = await rateLimiter.limit(ctx, "redeemLinkGlobal");
     if (!total.ok) return rateLimited(total.retryAfter);
 

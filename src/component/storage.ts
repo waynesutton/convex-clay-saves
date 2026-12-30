@@ -4,6 +4,8 @@ import {
   DEFAULT_PLAYER_MB,
   DEFAULT_TOTAL_MB,
   MIB,
+  SMALL_PLAYER_BYTES,
+  STORAGE_RESERVE_AT,
   STORAGE_SHARDS,
   STORAGE_WARN_AT,
 } from "./constants.js";
@@ -68,15 +70,37 @@ function warnIfFilling(used: number, limit: number): void {
  * One total would make every save in the game conflict with every other. So the total is split
  * into shards. Each change compares two at random, then adds to the emptier or frees from the
  * fuller, which keeps them even. A save reads more shards only when that one lacks room.
+ *
+ * playerBytes is what the player would hold afterwards. The last part of the space is kept for
+ * players with small saves.
  */
-export async function reserveStorage(ctx: MutationCtx, bytes: number): Promise<boolean> {
+export async function reserveStorage(
+  ctx: MutationCtx,
+  bytes: number,
+  playerBytes = 0,
+): Promise<boolean> {
   if (bytes === 0) return true;
   const share = shardLimit();
   const limit = share * STORAGE_SHARDS;
   const one = Math.floor(Math.random() * STORAGE_SHARDS);
   const two = (one + 1 + Math.floor(Math.random() * (STORAGE_SHARDS - 1))) % STORAGE_SHARDS;
-  const oneIsFuller = (await readShard(ctx, one)) > (await readShard(ctx, two));
+  const [heldOne, heldTwo] = [await readShard(ctx, one), await readShard(ctx, two)];
+  const oneIsFuller = heldOne > heldTwo;
   const start = oneIsFuller === bytes < 0 ? one : two;
+
+  const reserveAt = share * STORAGE_RESERVE_AT;
+  if (bytes > 0 && playerBytes > SMALL_PLAYER_BYTES && Math.max(heldOne, heldTwo) + bytes > reserveAt) {
+    // Shards are only roughly even, so add them all up before refusing.
+    const used = sum(await readShards(ctx));
+    if (used + bytes > limit * STORAGE_RESERVE_AT) {
+      console.warn(
+        `Clay saves are nearly full: ${Math.round(used / MIB)} of ${Math.round(limit / MIB)} MB used. ` +
+          "A large save was refused, because the last 10% is kept for small ones. " +
+          "Raise MAX_TOTAL_MB in convex.config.ts, or use largestPlayers to find what to remove.",
+      );
+      return false;
+    }
+  }
 
   // Taking space back can leave a shard below 0. The total stays right.
   const changes: { shard: number; held: number; added: number }[] = [];
@@ -94,7 +118,7 @@ export async function reserveStorage(ctx: MutationCtx, bytes: number): Promise<b
     const used = sum(await readShards(ctx));
     console.warn(
       `Clay saves are full: ${Math.round(used / MIB)} of ${Math.round(limit / MIB)} MB used. ` +
-        "A save was refused. Raise MAX_TOTAL_MB in convex.config.ts or remove old players.",
+        "A save was refused. Raise MAX_TOTAL_MB in convex.config.ts, or use largestPlayers to find what to remove.",
     );
     return false;
   }

@@ -31,6 +31,13 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
         string | null,
         Name
       >;
+      largest: FunctionReference<
+        "query",
+        "internal",
+        { limit: number },
+        Array<{ bytes: number; createdAt: number; playerId: string }>,
+        Name
+      >;
       remove: FunctionReference<
         "mutation",
         "internal",

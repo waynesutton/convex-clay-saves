@@ -10,6 +10,7 @@ export type ActionStatus = "ok" | "offline" | "rate-limited" | "error";
 export interface ActionResult { status: ActionStatus; message: string; }
 /** expiresAt is in milliseconds since 1970. */
 export interface LinkCodeResult { status: ActionStatus; message: string; code: string; expiresAt: number; }
+export interface UnlinkResult { status: ActionStatus; message: string; unlinked: number; }
 export interface ScoreEntry { name: string; score: number; you: boolean; }
 export interface TopScoresResult { status: ActionStatus; message: string; entries: ScoreEntry[]; }
 
@@ -24,6 +25,7 @@ interface ErrorReply { code: string; message: string; }
 interface PushReply { revision: number; }
 interface SaveReply { revision: number; deleted: boolean; json?: string; }
 interface LinkReply { code: string; expiresAt: number; }
+interface UnlinkReply { unlinked: number; }
 interface TopReply { entries: ScoreEntry[]; }
 
 const SESSION = "clay-cloud:session";
@@ -275,6 +277,16 @@ export async function redeemLinkCode(code: string): Promise<ActionResult> {
     detachLocalSaves();
     setToken(JSON.parse<TokenReply>(reply.text).token);
     return { status: "ok", message: "" };
+}
+
+/** Signs out every other device, such as a lost or sold one. This device keeps the player. */
+export async function unlinkOtherDevices(): Promise<UnlinkResult> {
+    const reply = await postAsPlayer("/devices/unlink-others", "{}");
+    if (reply.status !== 200) {
+        const failed = failure(reply);
+        return { status: failed.status, message: failed.message, unlinked: 0 };
+    }
+    return { status: "ok", message: "", unlinked: JSON.parse<UnlinkReply>(reply.text).unlinked };
 }
 
 export async function submitScore(board: string, name: string, score: number): Promise<ActionResult> {

@@ -7,7 +7,8 @@ import {
   type MutationCtx,
   type QueryCtx,
 } from "./_generated/server.js";
-import { rateLimited, rateLimiter } from "./limits.js";
+import { MAX_LARGEST } from "./constants.js";
+import { limitConnection, rateLimited, rateLimiter } from "./limits.js";
 import { reserveStorage } from "./storage.js";
 
 export async function playerFromToken(
@@ -24,6 +25,9 @@ export async function playerFromToken(
 export const register = internalMutation({
   args: { tokenHash: v.string() },
   handler: async (ctx, { tokenHash }) => {
+    // First, so one connection can't use up everyone's share.
+    const refused = await limitConnection(ctx, "registerPerConnection");
+    if (refused !== null) return refused;
     const limit = await rateLimiter.limit(ctx, "register");
     if (!limit.ok) return rateLimited(limit.retryAfter);
     const playerId = await ctx.db.insert("players", {});
@@ -58,6 +62,47 @@ export const removeByToken = internalMutation({
     if (playerId === null) return { status: "bad_token" as const };
     await removePlayer(ctx, playerId);
     return { status: "ok" as const };
+  },
+});
+
+/** Signs out every device except the caller's. A waiting link code goes too, or a lost device could use it. */
+export const unlinkOthers = internalMutation({
+  args: { tokenHash: v.string() },
+  handler: async (ctx, { tokenHash }) => {
+    const playerId = await playerFromToken(ctx, tokenHash);
+    if (playerId === null) return { status: "bad_token" as const };
+    const limit = await rateLimiter.limit(ctx, "unlinkDevices", { key: playerId });
+    if (!limit.ok) return rateLimited(limit.retryAfter);
+    let unlinked = 0;
+    for await (const device of ctx.db
+      .query("tokens")
+      .withIndex("by_player", (q) => q.eq("playerId", playerId))) {
+      if (device.tokenHash === tokenHash) continue;
+      await ctx.db.delete(device._id);
+      unlinked++;
+    }
+    for await (const code of ctx.db
+      .query("linkCodes")
+      .withIndex("by_player", (q) => q.eq("playerId", playerId))) {
+      await ctx.db.delete(code._id);
+    }
+    return { status: "ok" as const, unlinked };
+  },
+});
+
+/** For trusted app code: who holds the most save data, largest first. */
+export const largest = query({
+  args: { limit: v.number() },
+  returns: v.array(
+    v.object({ playerId: v.id("players"), bytes: v.number(), createdAt: v.number() }),
+  ),
+  handler: async (ctx, { limit }) => {
+    const rows = await ctx.db
+      .query("players")
+      .withIndex("by_bytes", (q) => q.gt("bytes", 0))
+      .order("desc")
+      .take(Math.max(1, Math.min(MAX_LARGEST, Math.floor(limit))));
+    return rows.map((row) => ({ playerId: row._id, bytes: row.bytes ?? 0, createdAt: row._creationTime }));
   },
 });
 

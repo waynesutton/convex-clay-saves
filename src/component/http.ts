@@ -85,7 +85,7 @@ async function conflict(
 ): Promise<Response> {
   let cloud = await readSave(ctx, save);
   if (cloud === null) {
-    const again = await ctx.runQuery(internal.saves.load, { tokenHash, key });
+    const again = await ctx.runMutation(internal.saves.load, { tokenHash, key });
     if (again.status !== "ok") return fail(again);
     cloud = await readSave(ctx, again.save);
   }
@@ -170,7 +170,7 @@ postAsPlayer("/saves/load", async (ctx, { key, revision }, tokenHash) => {
     return badRequest("Invalid revision");
   }
   for (let attempt = 0; attempt < 2; attempt++) {
-    const result = await ctx.runQuery(internal.saves.load, {
+    const result = await ctx.runMutation(internal.saves.load, {
       tokenHash,
       key,
       knownRevision: revision,
@@ -248,8 +248,24 @@ postAsPlayer("/link/redeem", async (ctx, { code }, tokenHash) => {
   return result.status === "ok" ? reply(200, { token }) : fail(result);
 });
 
-function clientBoards(): string[] {
-  return (env.CLIENT_BOARDS ?? "").split(",").map((board) => board.trim());
+postAsPlayer("/devices/unlink-others", async (ctx, _body, tokenHash) => {
+  const result = await ctx.runMutation(internal.players.unlinkOthers, { tokenHash });
+  return result.status === "ok" ? reply(200, { unlinked: result.unlinked }) : fail(result);
+});
+
+/** The highest score games may post to each open board. Throws on a typo, so it can't remove the limit. */
+function clientBoards(): Map<string, number> {
+  const boards = new Map<string, number>();
+  for (const entry of (env.CLIENT_BOARDS ?? "").split(",")) {
+    const [board, highest] = entry.split(":").map((part) => part.trim());
+    if (board === "") continue;
+    const limit = highest === undefined ? Infinity : Number(highest);
+    if (highest === "" || Number.isNaN(limit)) {
+      throw new Error(`CLIENT_BOARDS has a bad highest score: "${entry.trim()}"`);
+    }
+    boards.set(board, limit);
+  }
+  return boards;
 }
 
 postAsPlayer("/scores/submit", async (ctx, body, tokenHash) => {
@@ -258,12 +274,14 @@ postAsPlayer("/scores/submit", async (ctx, body, tokenHash) => {
   if (!isKey(board)) return badRequest("Invalid board");
   if (name === null) return badRequest("Name must be 1 to 24 characters");
   if (!isScore(score)) return badRequest("Invalid score");
-  if (!clientBoards().includes(board)) {
+  const highest = clientBoards().get(board);
+  if (highest === undefined) {
     return reply(403, {
       code: "board_closed",
       message: "This board does not accept scores from games",
     });
   }
+  if (score > highest) return badRequest("That score is too high for this board");
   const result = await ctx.runMutation(internal.scores.submitByToken, {
     tokenHash,
     board,

@@ -1,9 +1,11 @@
 /// <reference types="vite/client" />
+import { RateLimiter } from "@convex-dev/rate-limiter";
 import rateLimiter from "@convex-dev/rate-limiter/test";
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "./_generated/api.js";
 import { INLINE_BYTES, MAX_DEVICES, MAX_KEYS, MAX_SAVE_BYTES } from "./constants.js";
+import { connectionOf } from "./limits.js";
 import schema from "./schema.js";
 
 const modules = import.meta.glob("./**/*.ts");
@@ -33,7 +35,7 @@ function setup() {
 }
 
 beforeEach(() => {
-  vi.stubEnv("CLIENT_BOARDS", "orb-run, daily");
+  vi.stubEnv("CLIENT_BOARDS", "earth-guard, daily");
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -59,8 +61,9 @@ describe("players", () => {
       ["/saves/delete", { key: "save", baseRevision: 0 }],
       ["/link/create", {}],
       ["/link/redeem", { code: "ABCDEFGH" }],
-      ["/scores/submit", { board: "orb-run", name: "Ada", score: 1 }],
-      ["/scores/top", { board: "orb-run", limit: 10 }],
+      ["/devices/unlink-others", {}],
+      ["/scores/submit", { board: "earth-guard", name: "Ada", score: 1 }],
+      ["/scores/top", { board: "earth-guard", limit: 10 }],
       ["/player/delete", {}],
     ];
     for (const [path, body] of routes) {
@@ -88,7 +91,7 @@ describe("players", () => {
     await push(token, "x".repeat(INLINE_BYTES + 1));
     await push(token, "{}", 0, "settings");
     await post("/link/create", {}, token);
-    await post("/scores/submit", { board: "orb-run", name: "Ada", score: 3 }, token);
+    await post("/scores/submit", { board: "earth-guard", name: "Ada", score: 3 }, token);
     expect((await post("/player/delete", {}, token)).status).toBe(200);
     const counts = await t.run(async (ctx) => ({
       players: (await ctx.db.query("players").collect()).length,
@@ -247,16 +250,19 @@ describe("storage", () => {
     const refused = await push(sam, text(425), 1);
     expect(refused.status).toBe(507);
     expect(refused.body).toEqual({ code: "storage_full", message: expect.any(String) });
-    expect(warn.mock.calls.flat().join()).toContain("Clay saves are full");
+    expect(warn.mock.calls.flat().join()).toContain("Clay saves are nearly full");
     expect((await load(sam)).body).toMatchObject({ revision: 1, json: text(300) });
 
-    // The last byte can be used, and saves that don't grow still go through.
-    expect((await push(sam, text(424), 1)).status).toBe(200);
+    // The last 10% is for players with small saves, down to the last byte.
+    expect((await push(sam, text(330), 1)).status).toBe(507);
+    expect((await push(await player(), text(124))).status).toBe(200);
     expect((await t.query(api.storage.usage, {})).level).toBe("full");
     expect((await push(await player(), "1")).status).toBe(507);
-    expect((await push(sam, text(424, "t"), 2)).status).toBe(200);
-    expect((await push(sam, text(100), 3)).status).toBe(200);
-    expect((await push(await player(), text(300))).status).toBe(200);
+    expect(warn.mock.calls.flat().join()).toContain("Clay saves are full");
+    // Saves that don't grow still go through, and freed space can be used.
+    expect((await push(sam, text(300, "t"), 1)).status).toBe(200);
+    expect((await push(sam, text(100), 2)).status).toBe(200);
+    expect((await push(await player(), text(200))).status).toBe(200);
     warn.mockRestore();
   });
 
@@ -328,6 +334,105 @@ describe("storage", () => {
   });
 });
 
+describe("one connection can't use up the game", () => {
+  function from(t: ReturnType<typeof setup>["t"], ip: string | null) {
+    const caller = t.withRequestMetadata({ ip });
+    const post = async (path: string, body: object, token?: string) => {
+      const response = await caller.fetch(path, {
+        method: "POST",
+        headers: token === undefined ? {} : { Authorization: `Bearer ${token}` },
+        body: JSON.stringify(body),
+      });
+      return { status: response.status, body: await response.json() };
+    };
+    return { post, player: async () => (await post("/register", {})).body.token as string };
+  }
+
+  test("new players are limited for each connection, not only in total", async () => {
+    vi.useFakeTimers();
+    const { t } = setup();
+    const busy = from(t, "203.0.113.7");
+    for (let i = 0; i < 60; i++) expect((await busy.post("/register", {})).status).toBe(200);
+    const refused = await busy.post("/register", {});
+    expect(refused.status).toBe(429);
+    expect(refused.body.retryAfterMs).toBeGreaterThan(0);
+    expect((await from(t, "203.0.113.8").post("/register", {})).status).toBe(200);
+    vi.advanceTimersByTime(60_000);
+    expect((await busy.post("/register", {})).status).toBe(200);
+  });
+
+  test("downloads, uploads and conflicts share one allowance", async () => {
+    vi.useFakeTimers();
+    const { t } = setup();
+    const busy = from(t, "203.0.113.7");
+    const token = await busy.player();
+    const big = "b".repeat(3 * 1024 * 1024);
+    await busy.post("/saves/push", { key: "big", baseRevision: 0, json: big }, token);
+    await busy.post("/saves/push", { key: "small", baseRevision: 0, json: "s" }, token);
+    const load = (key: string, revision?: number) => busy.post("/saves/load", { key, revision }, token);
+    let sent = 1;
+    while ((await load("big")).status === 200) sent++;
+    expect(sent).toBe(16); // 48 of the 50 MiB
+    expect((await load("big")).status).toBe(429);
+    const stale = { key: "big", baseRevision: 0, json: "x" };
+    expect((await busy.post("/saves/push", stale, token)).status).toBe(429);
+    expect((await busy.post("/saves/delete", stale, token)).status).toBe(429);
+    // A new player on the same connection gets no fresh allowance.
+    const other = await busy.player();
+    expect((await busy.post("/saves/push", { ...stale, json: big }, other)).status).toBe(429);
+    // Small saves, checks for changes and other connections carry on.
+    expect((await load("small")).status).toBe(200);
+    expect((await load("big", 1)).body.unchanged).toBe(true);
+    expect((await from(t, "198.51.100.1").post("/saves/load", { key: "big" }, token)).status).toBe(200);
+  });
+
+  test("one connection can only take so much new space a day", async () => {
+    vi.useFakeTimers();
+    const { t } = setup();
+    const busy = from(t, "203.0.113.7");
+    const big = "b".repeat(3 * 1024 * 1024);
+    const save = (token: string, json: string, baseRevision = 0) =>
+      busy.post("/saves/push", { key: "big", baseRevision, json }, token);
+    const first = await busy.player();
+    expect((await save(first, big)).status).toBe(200);
+    for (let i = 0; i < 7; i++) expect((await save(await busy.player(), big)).status).toBe(200);
+    vi.advanceTimersByTime(60 * 60 * 1000); // Refills the hourly allowance, but not the daily one
+    expect((await save(await busy.player(), big)).status).toBe(429);
+    // Saving over the same space, small saves and other connections carry on.
+    expect((await save(first, "c".repeat(big.length), 1)).status).toBe(200);
+    expect((await save(await busy.player(), "small")).status).toBe(200);
+    const calm = from(t, "203.0.113.8");
+    expect((await calm.post("/saves/push", { key: "big", baseRevision: 0, json: big }, await calm.player())).status).toBe(200);
+  });
+
+  test("one connection can't use up everyone's link attempts", async () => {
+    const { t } = setup();
+    const busy = from(t, "203.0.113.7");
+    const codes: number[] = [];
+    for (let i = 0; i < 25; i++) {
+      codes.push((await busy.post("/link/redeem", { code: "WRONGONE" }, await busy.player())).status);
+    }
+    expect(codes.filter((status) => status === 404)).toHaveLength(20);
+    expect(codes.slice(20)).toEqual([429, 429, 429, 429, 429]);
+    const calm = from(t, "203.0.113.8");
+    expect((await calm.post("/link/redeem", { code: "WRONGONE" }, await calm.player())).status).toBe(404);
+  });
+
+  test("addresses are grouped by home network and never stored", async () => {
+    expect(connectionOf("203.0.113.7")).toBe("203.0.113.7");
+    expect(connectionOf("::ffff:203.0.113.7")).toBe("203.0.113.7");
+    expect(connectionOf("2001:0DB8:0:1::5")).toBe("2001:db8:0:1");
+    expect(connectionOf("2001:db8::1:aaaa:bbbb:cccc:dddd")).toBe("2001:db8:0:1");
+    expect(connectionOf("2001:db8:0:1:ffff:1:2:3")).toBe("2001:db8:0:1");
+    expect(connectionOf("::1")).toBe("0:0:0:0");
+    const { t } = setup();
+    const limit = vi.spyOn(RateLimiter.prototype, "limit");
+    await from(t, "203.0.113.7").player();
+    expect(JSON.stringify(limit.mock.calls.map((call) => call.slice(1)))).not.toContain("203.0.113.7");
+    limit.mockRestore();
+  });
+});
+
 describe("linking", () => {
   test("a code moves a second device to the same player, once", async () => {
     const { player, push, load, post } = setup();
@@ -366,6 +471,21 @@ describe("linking", () => {
     expect((await post("/link/redeem", { code: "ZZZZZZZZ" }, token)).status).toBe(429);
   });
 
+  test("a lost device can be unlinked, along with any code it could use", async () => {
+    const { player, push, load, post } = setup();
+    const [first, stranger] = [await player(), await player()];
+    await push(first, '{"coins":7}');
+    const { code } = (await post("/link/create", {}, first)).body;
+    const lost = (await post("/link/redeem", { code }, await player())).body.token;
+    const waiting = (await post("/link/create", {}, lost)).body.code;
+    expect((await post("/devices/unlink-others", {}, first)).body).toEqual({ unlinked: 1 });
+    expect((await load(lost)).status).toBe(401);
+    expect((await post("/link/redeem", { code: waiting }, await player())).status).toBe(404);
+    expect((await load(first)).body.json).toBe('{"coins":7}');
+    expect((await load(stranger)).status).toBe(200); // Other players keep their devices
+    expect((await post("/devices/unlink-others", {}, first)).body).toEqual({ unlinked: 0 });
+  });
+
   test("an extra device replaces the oldest one", async () => {
     vi.useFakeTimers();
     const { t, player, post } = setup();
@@ -388,11 +508,11 @@ describe("scores", () => {
     const { player, post } = setup();
     const [ada, sam] = [await player(), await player()];
     const submit = (token: string, name: string, score: number) =>
-      post("/scores/submit", { board: "orb-run", name, score }, token);
+      post("/scores/submit", { board: "earth-guard", name, score }, token);
     expect((await submit(ada, " Ada ", 10)).body).toEqual({ best: 10, improved: true });
     expect((await submit(ada, "Ada", 4)).body).toEqual({ best: 10, improved: false });
     await submit(sam, "Sam", 12);
-    const top = await post("/scores/top", { board: "orb-run", limit: 10 }, ada);
+    const top = await post("/scores/top", { board: "earth-guard", limit: 10 }, ada);
     expect(top.body.entries).toEqual([
       { name: "Sam", score: 12, you: false },
       { name: "Ada", score: 10, you: true },
@@ -403,14 +523,45 @@ describe("scores", () => {
     const { player, post } = setup();
     const token = await player();
     const submit = (body: object) =>
-      post("/scores/submit", { board: "orb-run", name: "Ada", score: 1, ...body }, token);
+      post("/scores/submit", { board: "earth-guard", name: "Ada", score: 1, ...body }, token);
     expect((await submit({ board: "secret" })).status).toBe(403);
     for (const bad of [{ name: " " }, { name: "x".repeat(25) }, { name: "a\nb" }, { score: null }, { score: "9" }]) {
       expect((await submit(bad)).status).toBe(400);
     }
+    // Names that hide or reverse text, and scores that would break a leaderboard.
+    for (const name of ["\u202Eadb", "A\u200Bda", "\u200D", "\uFEFFAda\u2066"]) {
+      expect((await submit({ name })).status).toBe(400);
+    }
+    expect((await submit({ score: 1e308 })).status).toBe(400);
+    for (const name of ["José", "阿达", "عادل", "👩‍🚀", "<b>"]) {
+      expect((await submit({ name })).status).toBe(200);
+    }
     vi.stubEnv("CLIENT_BOARDS", "");
     expect((await submit({})).status).toBe(403);
-    expect((await post("/scores/top", { board: "orb-run", limit: 51 }, token)).status).toBe(400);
+    expect((await post("/scores/top", { board: "earth-guard", limit: 51 }, token)).status).toBe(400);
+  });
+
+  test("a board can refuse scores that are too high", async () => {
+    vi.stubEnv("CLIENT_BOARDS", "earth-guard: 5000, daily");
+    const { player, post } = setup();
+    const token = await player();
+    const submit = async (board: string, score: number) =>
+      (await post("/scores/submit", { board, name: "Ada", score }, token)).status;
+    expect(await submit("earth-guard", 5000)).toBe(200);
+    expect(await submit("earth-guard", 5001)).toBe(400);
+    expect(await submit("daily", 5001)).toBe(200);
+    vi.stubEnv("CLIENT_BOARDS", "earth-guard:lots");
+    await expect(submit("earth-guard", 1)).rejects.toThrow("CLIENT_BOARDS has a bad highest score");
+  });
+
+  test("trusted code can list who holds the most", async () => {
+    const { t, player, push } = setup();
+    await player(); // Never saved, so left out
+    await push(await player(), "small");
+    await push(await player(), "x".repeat(5000));
+    const rows = await t.query(api.players.largest, { limit: 10 });
+    expect(rows.map((row) => row.bytes)).toEqual([5000, 5]);
+    expect(await t.query(api.players.largest, { limit: 1 })).toHaveLength(1);
   });
 
   test("trusted code can post to closed boards and remove scores", async () => {

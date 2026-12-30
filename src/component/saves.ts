@@ -7,7 +7,7 @@ import {
   type QueryCtx,
 } from "./_generated/server.js";
 import { INLINE_BYTES, MAX_KEYS } from "./constants.js";
-import { rateLimited, rateLimiter } from "./limits.js";
+import { limitBytes, limitGrowth, rateLimited, rateLimiter } from "./limits.js";
 import { playerFromToken } from "./players.js";
 import { maxPlayerBytes, reserveStorage } from "./storage.js";
 
@@ -74,7 +74,8 @@ export const list = internalQuery({
   },
 });
 
-export const load = internalQuery({
+/** A mutation so that downloads can be counted. It writes nothing for small or unchanged saves. */
+export const load = internalMutation({
   args: {
     tokenHash: v.string(),
     key: v.string(),
@@ -87,6 +88,8 @@ export const load = internalQuery({
     const save = await findSave(ctx, playerId, key);
     const stored = toStored(save);
     const unchanged = stored.revision === knownRevision;
+    const refused = await limitBytes(ctx, unchanged ? 0 : (save?.size ?? 0));
+    if (refused !== null) return refused;
     return {
       status: "ok" as const,
       found: save !== null,
@@ -124,7 +127,12 @@ export const push = internalMutation({
         updatedAt: existing.updatedAt,
       };
     }
-    if ((existing?.revision ?? 0) !== args.baseRevision) {
+    const conflict = (existing?.revision ?? 0) !== args.baseRevision;
+    // A conflict sends the cloud save back, so that counts as well.
+    const sentBack = conflict ? (existing?.size ?? 0) : 0;
+    const refused = await limitBytes(ctx, args.size + sentBack);
+    if (refused !== null) return refused;
+    if (conflict) {
       return { status: "conflict" as const, save: toStored(existing) };
     }
 
@@ -140,7 +148,9 @@ export const push = internalMutation({
     if (growth > 0 && bytes > maxPlayerBytes()) {
       return { status: "too_large" as const, message: "Player storage is full" };
     }
-    if (!(await reserveStorage(ctx, bytes - (player.bytes ?? 0)))) {
+    const crowded = await limitGrowth(ctx, growth);
+    if (crowded !== null) return crowded;
+    if (!(await reserveStorage(ctx, bytes - (player.bytes ?? 0), bytes))) {
       return { status: "storage_full" as const };
     }
     await ctx.db.patch(playerId, {
@@ -192,6 +202,8 @@ export const remove = internalMutation({
       return { status: "ok" as const, revision, updatedAt };
     }
     if (existing.revision !== args.baseRevision) {
+      const refused = await limitBytes(ctx, existing.size);
+      if (refused !== null) return refused;
       return { status: "conflict" as const, save: toStored(existing) };
     }
     const revision = existing.revision + 1;

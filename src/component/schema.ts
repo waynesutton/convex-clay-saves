@@ -6,7 +6,7 @@ export default defineSchema({
     // Running totals of the player's saves. Unset until the first save.
     bytes: v.optional(v.number()),
     keys: v.optional(v.number()),
-  }),
+  }).index("by_bytes", ["bytes"]),
 
   // Bytes of saves held for all players, split into shards. A shard can go below zero.
   storageTotals: defineTable({
