@@ -1,6 +1,6 @@
 {
   "name": "convex-clay-saves",
-  "description": "A Convex component that adds online saves, device linking and leaderboards to any Clay Engine game.",
+  "description": "Alpha. A Convex component that adds online saves, device linking and leaderboards to any Clay Engine game.",
   "version": "0.1.1",
   "license": "Apache-2.0",
   "repository": {

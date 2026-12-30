@@ -8,6 +8,7 @@ Last checked on 30 December 2026. Tested with Clay 0.6.3, the newest version.
 
 ### Added
 
+- The readme and docs now say the component is in alpha.
 - The demo game has a Quit button on its title screen.
 - The demo can run with no server, with saves kept on the device: `npm run demo:host -- local`.
 - `npm run demo:publish-copy` makes a no-server copy of the demo, ready to publish in the Clay app.

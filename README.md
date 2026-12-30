@@ -2,6 +2,8 @@
 
 Add online saves, device linking and leaderboards to any [Clay Engine](https://docs.clayengine.com) game.
 
+> **Alpha.** This is an early release. It is tested on a Mac only, not yet on Windows, Linux or mobile, and its functions may change before 1.0. Try it in a test project before you rely on it, and [report what breaks](https://github.com/waynesutton/convex-clay-saves/issues).
+
 It has two parts: a [Convex component](https://docs.convex.dev/components/overview) you install in your Convex project, and one helper file you copy into your game. Games save to local storage first, so they work offline. `sync()` then exchanges saves with Convex.
 
 [![The demo game's save travels through Convex to a second computer. That computer plays on offline, and its newer save travels back once it reconnects.](docs/demo-preview.webp)](https://waynesutton.github.io/convex-clay-saves/)
