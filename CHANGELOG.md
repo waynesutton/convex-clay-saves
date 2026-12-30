@@ -2,11 +2,11 @@
 
 What changed for people using `convex-clay-saves`, newest first. The Clay docs and the newest Clay version are checked every three days, and anything that affects this component is listed here.
 
-Last checked on 29 December 2026. Tested with Clay 0.6.1. Clay 0.6.2 is out and hasn't been tested yet.
+Last checked on 29 December 2026. Tested with Clay 0.6.2, the newest version.
 
-## Not released yet
+## 0.1.1 (29 December 2026)
 
-These are on GitHub and will be in the next npm version. For the fix, copy [`clay/claySaves.ts`](clay/claySaves.ts) into your game again.
+To get the fix, update the package, then copy [`clay/claySaves.ts`](clay/claySaves.ts) into your game again.
 
 ### Fixed
 
@@ -21,7 +21,7 @@ These are on GitHub and will be in the next npm version. For the fix, copy [`cla
 ### Changed
 
 - The demo game has easy, medium and hard rounds instead of two levels.
-- The README has the npm install steps. The copy on npm still says the package isn't there yet.
+- The README has the npm install steps. In 0.1.0 it said the package wasn't on npm yet.
 
 ## 0.1.0 (29 December 2026)
 
