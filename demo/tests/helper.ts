@@ -3,7 +3,7 @@ import { storage } from "clay";
 import { expect, type Page } from "clay/test";
 import {
     Slot, configure, createLinkCode, deletePlayer, redeemLinkCode, resolve, submitScore, sync, topScores,
-    unlinkOtherDevices,
+    unlinkOtherDevices, type SyncResult,
 } from "../src/cloud/claySaves";
 import { BOARD, CLOUD_URL } from "../src/cloud/config";
 
@@ -84,6 +84,13 @@ export default async function test(page: Page): Promise<void> {
     expect(save.get().coins).toBe(22);
     expect((await sync("save")).status).toBe("synced");
     expect((await other("/saves/load", "{\"key\":\"save\"}", myToken())).includes("22")).toBe(true);
+
+    // Clay refuses more than eight requests at once. That must not look like being offline.
+    const crowd: Promise<SyncResult>[] = [];
+    for (let i = 0; i < 12; i++) crowd.push(sync("crowd-" + i));
+    const answers = (await Promise.all(crowd)).map((result) => result.status);
+    expect(answers.includes("rate-limited")).toBe(true);
+    expect(answers.includes("offline")).toBe(false);
 
     // A save too big for a database row still survives the trip.
     const big = slot("big");

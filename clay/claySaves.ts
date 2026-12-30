@@ -147,6 +147,8 @@ async function post(path: string, body: string, token: string): Promise<Reply> {
         return { status: response.status, text: text, message: response.ok ? "" : errorMessage(response.status, text) };
     } catch (error) {
         const message = error instanceof Error ? error.message : "Request failed";
+        // Clay runs eight requests at once and refuses the rest. The player is still online.
+        if (message.includes("admission limit")) return { status: 429, text: "", message: message };
         // A host missing from clay.json is a setup mistake, not a lost connection.
         return { status: message.includes("network.httpHosts") ? BLOCKED : OFFLINE, text: "", message: message };
     }
