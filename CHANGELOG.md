@@ -2,7 +2,17 @@
 
 What changed for people using `convex-clay-saves`, newest first. The Clay docs and the newest Clay version are checked every three days, and anything that affects this component is listed here.
 
-Last checked on 30 December 2026. Tested with Clay 0.6.3, the newest version.
+Last checked on 31 December 2026. Tested with Clay 0.6.4, the newest version.
+
+## Guide update (31 December 2026)
+
+No code changed and there is no new version. These come from the Clay team's answers to our questions.
+
+### Added
+
+- The guide says published Clay games keep their server access, so cloud saves work after `clay publish`. List your production address before you publish.
+- The guide explains why a save as the game closes can be lost on desktop, and how a Quit button should save first.
+- The security list asks you to tell players what the game stores online.
 
 ## 0.1.2 (30 December 2026)
 

@@ -17,7 +17,7 @@ Use the current Convex and Clay docs over memory. Ask me before publishing to np
 
 ## Tested
 
-On 28 December 2026 with Clay 0.5.14 and Convex 1.52, on a Mac against a local Convex backend. The storage limit was added and tested on 29 December, with Clay 0.6.1 against a cloud dev deployment. So were Earth Guard and the limits for each connection, which came out of a security review the same day. The full set passed again on Clay 0.6.2 that night, before 0.1.1. It passed again on Clay 0.6.3 on 30 December, against a cloud dev deployment.
+On 28 December 2026 with Clay 0.5.14 and Convex 1.52, on a Mac against a local Convex backend. The storage limit was added and tested on 29 December, with Clay 0.6.1 against a cloud dev deployment. So were Earth Guard and the limits for each connection, which came out of a security review the same day. The full set passed again on Clay 0.6.2 that night, before 0.1.1. It passed again on Clay 0.6.3 on 30 December and on Clay 0.6.4 on 31 December, against a cloud dev deployment.
 
 - Twelve saves syncing at once, which is more than Clay allows: the extra ones report `rate-limited`, not `offline`
 - 36 backend tests: retries after write conflicts, player isolation, conflicts, lost replies, 64 KiB cutoff, file cleanup, limits for players and connections, shared storage, link codes, scores and player deletion
@@ -32,7 +32,7 @@ On 28 December 2026 with Clay 0.5.14 and Convex 1.52, on a Mac against a local C
 
 - [x] **Run the demo against a cloud Convex deployment.** Passed on 29 December 2026 with Clay 0.6.1, using `npm run test:clay -- <url>`.
 - [ ] Play a full round in a desktop build, then try Windows, Linux and mobile
-- [ ] Ask the Clay team whether games sent with `clay publish` keep `network.httpHosts` access
+- [x] **Ask the Clay team whether games sent with `clay publish` keep `network.httpHosts` access.** They do, the team said on 31 December 2026. The host must match exactly and is fixed at publish.
 - [ ] Check that the rate limits in `src/component/constants.ts` suit a real launch
 - [x] **Publish to npm.** Version 0.1.0 went out on 29 December 2026.
 

@@ -94,6 +94,8 @@ export default app;
 
 Use the `.convex.site` address, not `.convex.cloud`.
 
+Published games keep this access, so cloud saves work for a game sent with `clay publish`. The Clay team confirmed it on 31 December 2026. The host must match exactly and is fixed when you publish, so list your production address before you do. Changing it later means publishing an update.
+
 Clay adds a `gameId` to this file on your first build. Keep it. Clay uses it to find saves, so with a new one every player starts over, as if on a new device. For signed packages, Clay also ties saves to the signing key, so keep the same key too. See [Storage](https://docs.clayengine.com/services/storage.html) in the Clay docs.
 
 **3. Save and sync.**
@@ -116,7 +118,7 @@ save.set({ coins: 10, level: 2 });
 sync("save").then((result) => console.log(result.status));
 ```
 
-Sync at launch and at checkpoints. Don't rely on syncing as the game closes.
+Sync at launch and at checkpoints. Don't rely on syncing as the game closes. On desktop, closing the window doesn't tell the game, so a save or sync at that moment never runs. For a Quit button, save first, then call `window.close()`.
 
 | Status | Meaning |
 | --- | --- |
@@ -207,6 +209,7 @@ The limits from Convex are fixed in `src/component/constants.ts`. Players behind
 - Before a public launch, set [usage limits](https://docs.convex.dev/production/usage-limits) and lower `MAX_PLAYER_MB` to what your game needs.
 - To sign out a lost or sold device, call `unlinkOtherDevices()` from one you still have. It works both ways, so do it before someone else does.
 - Link codes work once and expire after 10 minutes.
+- Tell players what the game stores online. With this component that is their saves, their scores, the name they post with and a hash of their internet address. The Clay team asks this of games that use the network.
 - Use this or Steam Auto-Cloud, not both. The combination is untested.
 
 ## Commands

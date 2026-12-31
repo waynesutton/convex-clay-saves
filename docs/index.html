@@ -183,6 +183,7 @@ export default app;</code></pre><button type="button" class="copy">Copy</button>
     ]
   }
 }</code></pre><button type="button" class="copy">Copy</button></div>
+<p>Published games keep this access, so cloud saves work for a game sent with <code>clay publish</code>. The Clay team confirmed it on 31 December 2026. The host must match exactly and is fixed when you publish, so list your production address before you do. Changing it later means publishing an update.</p>
 <p>Clay adds a <code>gameId</code> to this file on your first build. Keep it. Clay uses it to find saves, so with a new one every player starts over, as if on a new device. For signed packages, Clay also ties saves to the signing key, so keep the same key too. See <a href="https://docs.clayengine.com/services/storage.html">Storage</a> in the Clay docs.</p></li>
 <li>Describe your save, then set it and sync it.
 <div class="code"><pre tabindex="0"><code>import { Slot, configure, sync } from &quot;./claySaves&quot;;
@@ -201,7 +202,7 @@ const save = new Slot&lt;Save&gt;({
 save.set({ coins: 10, level: 2 });
 sync(&quot;save&quot;).then((result) =&gt; console.log(result.status));</code></pre><button type="button" class="copy">Copy</button></div></li>
 </ol>
-<p class="note">Sync at launch and at checkpoints, such as the end of a level. Don’t sync on a short timer, and don’t rely on a sync as the game closes.</p></section>
+<p class="note">Sync at launch and at checkpoints, such as the end of a level. Don’t sync on a short timer, and don’t rely on a sync as the game closes. On desktop, closing the window doesn’t tell the game, so a save or sync at that moment never runs. For a Quit button, save first, then call <code>window.close()</code>.</p></section>
 
 <section id="results"><h2>What sync returns</h2><table><thead><tr><th scope="col">Status</th><th scope="col">What it means</th></tr></thead><tbody><tr><td><code>synced</code></td><td>This device and the cloud match.</td></tr><tr><td><code>pulled</code></td><td>A newer cloud save replaced the local one. Read it again with <code>save.get()</code>.</td></tr><tr><td><code>conflict</code></td><td>Both changed. Ask the player to choose.</td></tr><tr><td><code>offline</code></td><td>No connection. The save is safe on this device.</td></tr><tr><td><code>busy</code></td><td>A sync is running, or the save changed during it. Sync again.</td></tr><tr><td><code>rate-limited</code></td><td>Too many requests. Try again later.</td></tr><tr><td><code>full</code></td><td>No cloud space left for this save. It’s only on this device, so tell the player.</td></tr><tr><td><code>error</code></td><td>Something else. See <code>result.message</code>.</td></tr></tbody></table>
 <h3>Let the player settle a conflict</h3>
@@ -299,6 +300,7 @@ npx convex run storage:largest</code></pre><button type="button" class="copy">Co
 <li>On the device, the token is plain text in Clay’s save folder. Anyone with that folder can use the save.</li>
 <li>Names and scores on a leaderboard are visible to other players.</li>
 <li><code>deletePlayer()</code> in the helper removes everything the player stored online. The save on their device stays.</li>
+<li>Tell players what the game stores online: their saves, their scores, the name they post with and a hash of their internet address. The Clay team asks this of games that use the network.</li>
 </ul>
 <p>Before a public launch, lower <code>MAX_PLAYER_MB</code>, set a maximum score for each board, and turn on Convex usage limits.</p>
 <p>Found a problem? <a href="https://github.com/waynesutton/convex-clay-saves/security/advisories/new">Report it privately</a>.</p>
@@ -308,7 +310,15 @@ npx convex run storage:largest</code></pre><button type="button" class="copy">Co
 
 <section id="changelog"><h2>Changelog</h2>
 <p>What changed for people using <code>convex-clay-saves</code>, newest first. The Clay docs and the newest Clay version are checked every three days, and anything that affects this component is listed here.</p>
-<p>Last checked on 30 December 2026. Tested with Clay 0.6.3, the newest version.</p>
+<p>Last checked on 31 December 2026. Tested with Clay 0.6.4, the newest version.</p>
+<h3>Guide update (31 December 2026)</h3>
+<p>No code changed and there is no new version. These come from the Clay team’s answers to our questions.</p>
+<p><strong>Added</strong></p>
+<ul>
+<li>The guide says published Clay games keep their server access, so cloud saves work after <code>clay publish</code>. List your production address before you publish.</li>
+<li>The guide explains why a save as the game closes can be lost on desktop, and how a Quit button should save first.</li>
+<li>The security list asks you to tell players what the game stores online.</li>
+</ul>
 <h3>0.1.2 (30 December 2026)</h3>
 <p>No code changed, so there is nothing to copy into your game again.</p>
 <p><strong>Added</strong></p>
