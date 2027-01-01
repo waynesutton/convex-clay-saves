@@ -202,7 +202,7 @@ const save = new Slot&lt;Save&gt;({
 save.set({ coins: 10, level: 2 });
 sync(&quot;save&quot;).then((result) =&gt; console.log(result.status));</code></pre><button type="button" class="copy">Copy</button></div></li>
 </ol>
-<p class="note">Sync at launch and at checkpoints, such as the end of a level. Don’t sync on a short timer, and don’t rely on a sync as the game closes. On desktop, closing the window doesn’t tell the game, so a save or sync at that moment never runs. For a Quit button, save first, then call <code>window.close()</code>.</p></section>
+<p class="note">Sync at launch and at checkpoints, such as the end of a level. Don’t sync on a short timer, and don’t rely on a sync as the game closes. From Clay 0.6.6, quitting a desktop game that has focus fires <code>blur</code>. That is enough to write the save on the device, but an upload may not finish before the game exits. For a Quit button, save first, then call <code>window.close()</code>.</p></section>
 
 <section id="results"><h2>What sync returns</h2><table><thead><tr><th scope="col">Status</th><th scope="col">What it means</th></tr></thead><tbody><tr><td><code>synced</code></td><td>This device and the cloud match.</td></tr><tr><td><code>pulled</code></td><td>A newer cloud save replaced the local one. Read it again with <code>save.get()</code>.</td></tr><tr><td><code>conflict</code></td><td>Both changed. Ask the player to choose.</td></tr><tr><td><code>offline</code></td><td>No connection. The save is safe on this device.</td></tr><tr><td><code>busy</code></td><td>A sync is running, or the save changed during it. Sync again.</td></tr><tr><td><code>rate-limited</code></td><td>Too many requests. Try again later.</td></tr><tr><td><code>full</code></td><td>No cloud space left for this save. It’s only on this device, so tell the player.</td></tr><tr><td><code>error</code></td><td>Something else. See <code>result.message</code>.</td></tr></tbody></table>
 <h3>Let the player settle a conflict</h3>
@@ -310,7 +310,14 @@ npx convex run storage:largest</code></pre><button type="button" class="copy">Co
 
 <section id="changelog"><h2>Changelog</h2>
 <p>What changed for people using <code>convex-clay-saves</code>, newest first. The Clay docs and the newest Clay version are checked every three days, and anything that affects this component is listed here.</p>
-<p>Last checked on 31 December 2026. Tested with Clay 0.6.4, the newest version.</p>
+<p>Last checked on 1 January 2027. Tested with Clay 0.6.6, the newest version.</p>
+<h3>Guide update (1 January 2027)</h3>
+<p>No code changed and there is no new version.</p>
+<p><strong>Changed</strong></p>
+<ul>
+<li>The note on saving as the game closes now matches Clay 0.6.6, where quitting a desktop game that has focus fires <code>blur</code>.</li>
+<li>Clay 0.6.6 adds player accounts with sign-in tokens. The component doesn’t use them yet, so devices are still linked with a one-time code.</li>
+</ul>
 <h3>Guide update (31 December 2026)</h3>
 <p>No code changed and there is no new version. These come from the Clay team’s answers to our questions.</p>
 <p><strong>Added</strong></p>

@@ -2,7 +2,16 @@
 
 What changed for people using `convex-clay-saves`, newest first. The Clay docs and the newest Clay version are checked every three days, and anything that affects this component is listed here.
 
-Last checked on 31 December 2026. Tested with Clay 0.6.4, the newest version.
+Last checked on 1 January 2027. Tested with Clay 0.6.6, the newest version.
+
+## Guide update (1 January 2027)
+
+No code changed and there is no new version.
+
+### Changed
+
+- The note on saving as the game closes now matches Clay 0.6.6, where quitting a desktop game that has focus fires `blur`.
+- Clay 0.6.6 adds player accounts with sign-in tokens. The component doesn't use them yet, so devices are still linked with a one-time code.
 
 ## Guide update (31 December 2026)
 

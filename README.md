@@ -118,7 +118,7 @@ save.set({ coins: 10, level: 2 });
 sync("save").then((result) => console.log(result.status));
 ```
 
-Sync at launch and at checkpoints. Don't rely on syncing as the game closes. On desktop, closing the window doesn't tell the game, so a save or sync at that moment never runs. For a Quit button, save first, then call `window.close()`.
+Sync at launch and at checkpoints. Don't rely on syncing as the game closes. From Clay 0.6.6, quitting a desktop game that has focus fires `blur`. That is enough to write the save on the device, but an upload may not finish before the game exits. For a Quit button, save first, then call `window.close()`.
 
 | Status | Meaning |
 | --- | --- |
